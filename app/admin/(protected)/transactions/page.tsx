@@ -149,20 +149,42 @@ export default async function AdminTransactionsPage() {
 
   transactions.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 
-  const counts = {
-    success: transactions.filter((t) => t.status === "success" || t.status === "paid").length,
-    pending: transactions.filter((t) => t.status === "pending").length,
-    failed: transactions.filter((t) => t.status === "failed").length,
+  const totals = {
+    all: transactions.reduce((s, t) => s + t.amountKobo, 0),
+    paid: transactions
+      .filter((t) => t.status === "success" || t.status === "paid")
+      .reduce((s, t) => s + t.amountKobo, 0),
+    pending: transactions.filter((t) => t.status === "pending").reduce((s, t) => s + t.amountKobo, 0),
+    failed: transactions.filter((t) => t.status === "failed").reduce((s, t) => s + t.amountKobo, 0),
   };
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8">
-      <h1 className="mb-1 text-xl font-bold">Transactions</h1>
-      <p className="mb-6 text-xs leading-relaxed text-muted">
-        {transactions.length} total across all products · {counts.success} paid ·{" "}
-        {counts.pending} pending · {counts.failed} failed. Abandoned checkouts
-        (pending over 24h) auto-fail on the daily janitor run.
-      </p>
+    <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8">
+      <header className="mb-6">
+        <h1 className="text-2xl font-bold tracking-tight text-paper">Transactions</h1>
+        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">
+          Every payment recorded across Preem — sales, tips, show tickets, merch and
+          distribution unlocks. Use reconciliation to find money that arrived but was
+          never recorded.
+        </p>
+      </header>
+
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { label: "Total recorded", value: totals.all, tone: "text-paper" },
+          { label: "Paid", value: totals.paid, tone: "text-[#7ee7bd]" },
+          { label: "Pending", value: totals.pending, tone: "text-[#f5c46e]" },
+          { label: "Failed", value: totals.failed, tone: "text-[#ff9a9a]" },
+        ].map((card) => (
+          <div key={card.label} className="rounded-xl border border-line bg-surface p-4">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-muted">{card.label}</p>
+            <p className={`mt-1.5 font-mono text-lg font-bold ${card.tone}`}>
+              {new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(card.value / 100)}
+            </p>
+          </div>
+        ))}
+      </div>
+
       <TransactionsTable transactions={transactions} />
     </main>
   );
