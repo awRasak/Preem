@@ -54,6 +54,30 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
   const [reconciling, setReconciling] = useState(false);
   const [reconcileResult, setReconcileResult] = useState<ReconcileResult | null>(null);
   const [reconcileError, setReconcileError] = useState<string | null>(null);
+  const [sweeping, setSweeping] = useState(false);
+  const [sweepResult, setSweepResult] = useState<{
+    scanned: number;
+    verifiedPaid: number;
+    marked: number;
+    shortPaid: number;
+    errors: number;
+    details: string[];
+  } | null>(null);
+
+  async function handleSweep() {
+    setSweeping(true);
+    setReconcileError(null);
+    try {
+      const res = await fetch("/api/admin/reconcile-monipay", { method: "POST" });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Sweep failed");
+      setSweepResult(body);
+    } catch (e) {
+      setReconcileError(e instanceof Error ? e.message : "Sweep failed");
+    } finally {
+      setSweeping(false);
+    }
+  }
 
   async function handleReconcile() {
     setReconciling(true);
@@ -145,6 +169,15 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
           <RefreshCw className={`h-3.5 w-3.5 ${reconciling ? "animate-spin" : ""}`} />
           {reconciling ? "Reconciling…" : "Reconcile Paystack (last 30d)"}
         </button>
+        <button
+          type="button"
+          onClick={handleSweep}
+          disabled={sweeping}
+          className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs font-bold text-paper transition-colors hover:border-line-strong disabled:opacity-50"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${sweeping ? "animate-spin" : ""}`} />
+          {sweeping ? "Sweeping…" : "Recover paid Monipay rows"}
+        </button>
         {reconcileError && <span className="text-xs text-[#ff6b6b]">{reconcileError}</span>}
       </div>
 
@@ -183,6 +216,20 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
                 ))}
               </ul>
             </div>
+          )}
+        </div>
+      )}
+
+      {sweepResult && (
+        <div className="mb-4 rounded-lg border border-line bg-surface-2 p-3 text-xs">
+          <p className="mb-1 font-bold text-paper">
+            Monipay sweep: {sweepResult.scanned} unpaid rows checked · {sweepResult.verifiedPaid} confirmed paid ·{" "}
+            {sweepResult.marked} marked · {sweepResult.shortPaid} short-paid · {sweepResult.errors} errors
+          </p>
+          {sweepResult.details.length > 0 && (
+            <ul className="ml-4 max-h-40 list-disc overflow-y-auto text-muted">
+              {sweepResult.details.map((d) => <li key={d}>{d}</li>)}
+            </ul>
           )}
         </div>
       )}
