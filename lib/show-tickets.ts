@@ -34,7 +34,7 @@ export async function markShowTicketSuccess(
     .from("show_tickets")
     .update({ status: "success", purchased_at: now })
     .eq("id", ticket.id)
-    .eq("status", "pending")
+    .in("status", ["pending", "failed"])
     .select()
     .single();
 

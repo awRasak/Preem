@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyWebhookSignature } from "@/lib/paystack";
 import { markPurchaseSuccess } from "@/lib/purchases";
 import { markShowTicketSuccess } from "@/lib/show-tickets";
+import { markGiftSuccess } from "@/lib/gifts";
+import { markMerchOrderSuccess } from "@/lib/merch";
 import { markDistributionUnlockSuccess } from "@/lib/distribution/unlock";
 
 const FORWARD_URL = process.env.MOTOKA_WEBHOOK_FORWARD_URL;
@@ -11,7 +13,9 @@ const FORWARD_TIMEOUT_MS = 10_000;
 function isPreemReference(ref: unknown): boolean {
   return (
     typeof ref === "string" &&
-    (ref.startsWith("preem_") || ref.startsWith("payout_"))
+    (ref.startsWith("preem_") ||
+      ref.startsWith("payout_") ||
+      ref.startsWith("gift_"))
   );
 }
 
@@ -69,6 +73,8 @@ export async function POST(req: Request) {
     await Promise.all([
       markPurchaseSuccess(supabase, event.data.reference, paidAmount),
       markShowTicketSuccess(supabase, event.data.reference, paidAmount),
+      markGiftSuccess(supabase, event.data.reference, paidAmount),
+      markMerchOrderSuccess(supabase, event.data.reference),
       markDistributionUnlockSuccess(supabase, event.data.reference, paidAmount),
     ]);
   }

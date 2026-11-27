@@ -8,6 +8,7 @@ import {
 import { markPurchaseSuccess } from "@/lib/purchases";
 import { markShowTicketSuccess } from "@/lib/show-tickets";
 import { markGiftSuccess } from "@/lib/gifts";
+import { markMerchOrderSuccess } from "@/lib/merch";
 import { markDistributionUnlockSuccess } from "@/lib/distribution/unlock";
 
 // POST https://preem.ng/api/webhooks/squad
@@ -67,16 +68,18 @@ export async function POST(req: Request) {
     const paidAmount = typeof tx.amount === "number" ? tx.amount : undefined;
 
     const supabase = createAdminClient();
-    const [purchase, ticket, gift, unlock] = await Promise.all([
+    const [purchase, ticket, gift, merch, unlock] = await Promise.all([
       markPurchaseSuccess(supabase, reference, paidAmount),
       markShowTicketSuccess(supabase, reference, paidAmount),
       markGiftSuccess(supabase, reference, paidAmount),
+      markMerchOrderSuccess(supabase, reference),
       markDistributionUnlockSuccess(supabase, reference, paidAmount),
     ]);
     const matched =
       (purchase && purchase.status === "success") ||
       (ticket && ticket.status === "success") ||
       (gift && gift.status === "success") ||
+      (merch && merch.status === "success") ||
       (unlock && unlock.status === "paid");
     if (matched) {
       console.log(`squad webhook: matched ${reference}`);

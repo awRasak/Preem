@@ -18,7 +18,7 @@ export async function markMerchOrderSuccess(
     .from("merch_orders")
     .select("id, item_id, quantity")
     .eq("paystack_ref", reference)
-    .eq("status", "pending")
+    .in("status", ["pending", "failed"])
     .maybeSingle();
 
   if (!order) {
@@ -56,7 +56,7 @@ export async function markMerchOrderSuccess(
     .from("merch_orders")
     .update({ status: "success", purchased_at: new Date().toISOString() })
     .eq("id", order.id)
-    .eq("status", "pending")
+    .in("status", ["pending", "failed"])
     .select("id")
     .maybeSingle();
 

@@ -40,7 +40,7 @@ export async function markPurchaseSuccess(
     .from("purchases")
     .update({ status: "success", purchased_at: now, access_granted_at: now })
     .eq("id", purchase.id)
-    .eq("status", "pending")
+    .in("status", ["pending", "failed"])
     .select()
     .single();
 
