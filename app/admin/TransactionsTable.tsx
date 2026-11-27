@@ -1,17 +1,36 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, RefreshCw } from "lucide-react";
+
+type ReconcileMissing = { reference: string; amount: number; paidAt: string; email?: string };
+type ReconcilePending = { reference: string; table: string; status: string; amount: number; paidAt: string };
+type ReconcileResult = {
+  window: { from: string; to: string };
+  summary: {
+    totalPaystack: number;
+    preem: number;
+    nonPreem: number;
+    captured: number;
+    missing: number;
+    pending: number;
+    totalCollected: number;
+    nonPreemTotal: number;
+  };
+  missing: ReconcileMissing[];
+  pending: ReconcilePending[];
+};
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { formatNaira } from "@/lib/format";
 
 export type Transaction = {
+  type: "purchase" | "ticket" | "gift" | "merch" | "unlock";
   fanEmail: string;
-  dropTitle: string;
+  title: string;
   amountKobo: number;
   status: string;
-  paystackRef: string;
+  ref: string;
   createdAt: string;
 };
 
@@ -19,7 +38,7 @@ const PAGE_SIZE = 20;
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
 function duplicateKey(t: Transaction) {
-  return `${t.fanEmail.toLowerCase()}|${t.dropTitle.toLowerCase()}|${t.amountKobo}`;
+  return `${t.fanEmail.toLowerCase()}|${t.title.toLowerCase()}|${t.amountKobo}`;
 }
 
 function isStale(t: Transaction, now: number) {
@@ -32,6 +51,24 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
   const [page, setPage] = useState(1);
   const [copiedRef, setCopiedRef] = useState<string | null>(null);
   const [showHidden, setShowHidden] = useState(false);
+  const [reconciling, setReconciling] = useState(false);
+  const [reconcileResult, setReconcileResult] = useState<ReconcileResult | null>(null);
+  const [reconcileError, setReconcileError] = useState<string | null>(null);
+
+  async function handleReconcile() {
+    setReconciling(true);
+    setReconcileError(null);
+    try {
+      const res = await fetch("/api/admin/reconcile");
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Reconciliation failed");
+      setReconcileResult(body);
+    } catch (e) {
+      setReconcileError(e instanceof Error ? e.message : "Reconciliation failed");
+    } finally {
+      setReconciling(false);
+    }
+  }
 
   // Pendings the admin usually doesn't need: abandoned retries (same fan +
   // drop + amount already succeeded) and checkouts stale over 24h. Success
@@ -47,7 +84,7 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
     for (const t of transactions) {
       if (t.status !== "pending") continue;
       if (succeeded.has(duplicateKey(t)) || isStale(t, now)) {
-        hidden.add(t.paystackRef);
+        hidden.add(t.ref);
       }
     }
     return hidden;
@@ -57,7 +94,7 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
     () =>
       showHidden
         ? transactions
-        : transactions.filter((t) => !hiddenRefs.has(t.paystackRef)),
+        : transactions.filter((t) => !hiddenRefs.has(t.ref)),
     [transactions, hiddenRefs, showHidden],
   );
 
@@ -67,9 +104,10 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
     return visible.filter(
       (t) =>
         t.fanEmail.toLowerCase().includes(q) ||
-        t.dropTitle.toLowerCase().includes(q) ||
-        t.paystackRef.toLowerCase().includes(q) ||
-        t.status.toLowerCase().includes(q),
+        t.title.toLowerCase().includes(q) ||
+        t.ref.toLowerCase().includes(q) ||
+        t.status.toLowerCase().includes(q) ||
+        t.type.toLowerCase().includes(q),
     );
   }, [visible, query]);
 
@@ -97,6 +135,58 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
 
   return (
     <div>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={handleReconcile}
+          disabled={reconciling}
+          className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs font-bold text-paper transition-colors hover:border-line-strong disabled:opacity-50"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${reconciling ? "animate-spin" : ""}`} />
+          {reconciling ? "Reconciling…" : "Reconcile Paystack (last 30d)"}
+        </button>
+        {reconcileError && <span className="text-xs text-[#ff6b6b]">{reconcileError}</span>}
+      </div>
+
+      {reconcileResult && (
+        <div className="mb-4 rounded-lg border border-line bg-surface-2 p-3 text-xs">
+          <p className="mb-2 font-bold text-paper">
+            Paystack {reconcileResult.window.from.slice(0, 10)} → {reconcileResult.window.to.slice(0, 10)}:{" "}
+            {reconcileResult.summary.totalPaystack} txs · {reconcileResult.summary.preem} Preem ·{" "}
+            {reconcileResult.summary.nonPreem} Motoka/other · ₦{reconcileResult.summary.totalCollected.toFixed(2)} collected
+          </p>
+          <p className="mb-2 text-muted">
+            Captured: {reconcileResult.summary.captured} · Missing (money in bank, no Preem row):{" "}
+            {reconcileResult.summary.missing} · Pending in DB: {reconcileResult.summary.pending} · Motoka/other total: ₦
+            {reconcileResult.summary.nonPreemTotal.toFixed(2)}
+          </p>
+          {reconcileResult.missing.length > 0 && (
+            <div className="mb-2">
+              <p className="font-bold text-[#ff6b6b]">Missing:</p>
+              <ul className="ml-4 list-disc">
+                {reconcileResult.missing.map((m) => (
+                  <li key={m.reference}>
+                    {m.reference} · ₦{m.amount.toFixed(2)} · {m.paidAt} · {m.email}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {reconcileResult.pending.length > 0 && (
+            <div>
+              <p className="font-bold text-[#f5a524]">Pending in DB:</p>
+              <ul className="ml-4 list-disc">
+                {reconcileResult.pending.map((p) => (
+                  <li key={p.reference}>
+                    {p.reference} · {p.table}={p.status} · ₦{p.amount.toFixed(2)} · {p.paidAt}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
       <input
         type="text"
         value={query}
@@ -126,8 +216,9 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
         <table className="w-full">
           <thead>
             <tr className="border-b-2 border-line-strong text-left text-[10.5px] uppercase text-muted">
+              <th className="pb-2 pr-4 font-bold">Type</th>
               <th className="pb-2 pr-4 font-bold">Fan</th>
-              <th className="pb-2 pr-4 font-bold">Drop</th>
+              <th className="pb-2 pr-4 font-bold">Title</th>
               <th className="pb-2 pr-4 font-bold">Amount</th>
               <th className="pb-2 pr-4 font-bold">Status</th>
               <th className="pb-2 pr-4 font-bold">Ref</th>
@@ -136,13 +227,14 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
           <tbody>
             {pageItems.map((t, i) => (
               <tr
-                key={t.paystackRef || i}
+                key={t.ref || i}
                 className={`border-b border-line text-sm last:border-none ${
-                  showHidden && hiddenRefs.has(t.paystackRef) ? "opacity-50" : ""
+                  showHidden && hiddenRefs.has(t.ref) ? "opacity-50" : ""
                 }`}
               >
+                <td className="py-2.5 pr-4 text-xs uppercase text-muted">{t.type}</td>
                 <td className="max-w-52 truncate py-2.5 pr-4 text-muted" title={t.fanEmail}>{t.fanEmail}</td>
-                <td className="max-w-36 truncate whitespace-nowrap py-2.5 pr-4" title={t.dropTitle}>{t.dropTitle}</td>
+                <td className="max-w-36 truncate whitespace-nowrap py-2.5 pr-4" title={t.title}>{t.title}</td>
                 <td className="whitespace-nowrap py-2.5 pr-4 font-mono">{formatNaira(t.amountKobo)}</td>
                 <td className="py-2.5 pr-4">
                   <Badge
@@ -153,19 +245,19 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
                 </td>
                 <td className="py-2.5">
                   <span className="flex items-center gap-1.5">
-                    <span className="truncate font-mono text-xs text-muted" title={t.paystackRef}>
-                      {t.paystackRef.length > 14
-                        ? `${t.paystackRef.slice(0, 14)}…`
-                        : t.paystackRef}
+                    <span className="truncate font-mono text-xs text-muted" title={t.ref}>
+                      {t.ref.length > 14
+                        ? `${t.ref.slice(0, 14)}…`
+                        : t.ref}
                     </span>
                     <button
                       type="button"
-                      onClick={() => handleCopyRef(t.paystackRef)}
-                      aria-label={`Copy reference ${t.paystackRef}`}
+                      onClick={() => handleCopyRef(t.ref)}
+                      aria-label={`Copy reference ${t.ref}`}
                       title="Copy full reference"
                       className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-paper"
                     >
-                      {copiedRef === t.paystackRef ? (
+                      {copiedRef === t.ref ? (
                         <Check className="h-3.5 w-3.5 text-[#34d399]" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
