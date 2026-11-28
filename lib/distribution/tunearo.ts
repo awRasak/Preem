@@ -125,7 +125,8 @@ export const tunearoProvider: DistributionProvider = {
   name: "tunearo",
 
   async createRelease(input: ReleaseInput) {
-    const body = await tunearoFetch<{ id: string }>("/releases", {
+    // API responds { release: { id } } (the id is nested under "release").
+    const body = await tunearoFetch<{ release?: { id: string }; id?: string }>("/releases", {
       method: "POST",
       body: JSON.stringify({
         title: input.title,
@@ -138,7 +139,9 @@ export const tunearoProvider: DistributionProvider = {
         licensed_territories_include: "WORLD",
       }),
     });
-    return { externalId: body.id };
+    const externalId = body.release?.id ?? body.id;
+    if (!externalId) throw new Error("Tunearo createRelease: no id returned");
+    return { externalId };
   },
 
   async artworkUploadUrl(externalId: string): Promise<AssetUpload> {
@@ -150,7 +153,8 @@ export const tunearoProvider: DistributionProvider = {
   },
 
   async addTrack(externalId: string, track: ReleaseInput["tracks"][number]) {
-    const body = await tunearoFetch<{ id: string; isrc?: string }>(
+    // API responds { track: { id, isrc } } (nested under "track").
+    const body = await tunearoFetch<{ track?: { id: string; isrc?: string }; id?: string; isrc?: string }>(
       `/releases/${encodeURIComponent(externalId)}/tracks`,
       {
         method: "POST",
@@ -162,7 +166,9 @@ export const tunearoProvider: DistributionProvider = {
         }),
       },
     );
-    return { trackId: body.id, ...(body.isrc ? { isrc: body.isrc } : {}) };
+    const t = body.track ?? body;
+    if (!t?.id) throw new Error("Tunearo addTrack: no id returned");
+    return { trackId: t.id, ...(t.isrc ? { isrc: t.isrc } : {}) };
   },
 
   async audioUploadUrl(externalId: string, trackId: string): Promise<AssetUpload> {
