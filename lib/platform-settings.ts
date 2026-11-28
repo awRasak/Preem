@@ -14,13 +14,14 @@ export type PlatformSettings = {
   // Naira per US$1 -- display only (USD equivalent next to naira prices).
   // Charging and settlement stay in NGN.
   ngnPerUsd: number;
+  // Full registered legal name for C Line (©) / P Line (℗) metadata on releases.
+  rightsHolderName: string;
 };
 
 // Falls back to today's rates (20% drops, 5% gifts), Paystack-on and
 // Squad-off if the singleton row is somehow missing -- keeps payout/checkout
 // logic from ever silently computing against undefined instead of a real
-// setting. Squad is off until real keys are configured, matching Monipay's
-// rollout.
+// setting. Rights holder defaults to "Preem" until the legal name is set.
 const DEFAULT_SETTINGS: PlatformSettings = {
   dropCommissionBps: 2000,
   giftCommissionBps: 500,
@@ -30,6 +31,7 @@ const DEFAULT_SETTINGS: PlatformSettings = {
   monipayEnabled: false,
   squadEnabled: false,
   ngnPerUsd: 1500,
+  rightsHolderName: "Preem",
 };
 
 // Short-lived in-process cache: settings are read on nearly every page but
@@ -54,7 +56,7 @@ export async function getPlatformSettings(
   const { data } = await supabase
     .from("platform_settings")
     .select(
-      "drop_commission_bps, gift_commission_bps, merch_commission_bps, show_commission_bps, paystack_enabled, monipay_enabled, squad_enabled, ngn_per_usd",
+      "drop_commission_bps, gift_commission_bps, merch_commission_bps, show_commission_bps, paystack_enabled, monipay_enabled, squad_enabled, ngn_per_usd, rights_holder_name",
     )
     .eq("id", true)
     .maybeSingle();
@@ -72,6 +74,7 @@ export async function getPlatformSettings(
     // off rather than crashing checkout.
     squadEnabled: data.squad_enabled ?? false,
     ngnPerUsd: data.ngn_per_usd,
+    rightsHolderName: data.rights_holder_name?.trim() || "Preem",
   };
   settingsCache = { data: settings, at: Date.now() };
   return settings;

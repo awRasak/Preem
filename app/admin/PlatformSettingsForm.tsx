@@ -16,6 +16,7 @@ export function PlatformSettingsForm({
   monipayEnabled,
   squadEnabled,
   ngnPerUsd,
+  rightsHolderName,
 }: {
   dropCommissionBps: number;
   giftCommissionBps: number;
@@ -25,6 +26,7 @@ export function PlatformSettingsForm({
   monipayEnabled: boolean;
   squadEnabled: boolean;
   ngnPerUsd: number;
+  rightsHolderName: string;
 }) {
   const router = useRouter();
   const [dropPercent, setDropPercent] = useState(String(dropCommissionBps / 100));
@@ -35,6 +37,7 @@ export function PlatformSettingsForm({
   const [monipayOn, setMonipayOn] = useState(monipayEnabled);
   const [squadOn, setSquadOn] = useState(squadEnabled);
   const [usdRate, setUsdRate] = useState(String(ngnPerUsd));
+  const [rightsHolder, setRightsHolder] = useState(rightsHolderName);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -60,6 +63,7 @@ export function PlatformSettingsForm({
         monipayEnabled: monipayOn,
         squadEnabled: squadOn,
         ngnPerUsd: Math.max(1, Math.round(Number(usdRate) || 0)),
+        rightsHolderName: rightsHolder.trim(),
       }),
     });
     setLoading(false);
@@ -177,6 +181,17 @@ export function PlatformSettingsForm({
             "Save"
           )}
         </Button>
+        <Field label="Rights holder legal name (C Line / P Line)">
+          <Input
+            value={rightsHolder}
+            onChange={(e) => setRightsHolder(e.target.value)}
+            placeholder="e.g. Preem Media Ltd"
+            maxLength={200}
+          />
+          <p className="mt-1 text-[11px] text-muted">
+            Full registered legal name of the rights owner — never a stage or brand name.
+          </p>
+        </Field>
         {error && <p className="text-sm text-[#ff6b6b]">{error}</p>}
       </div>
     </form>

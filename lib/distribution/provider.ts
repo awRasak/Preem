@@ -18,6 +18,8 @@ export type ReleaseInput = {
   releaseDate: string; // YYYY-MM-DD, the DSP street date
   labelName: string;
   copyrightYear: number;
+  // Full registered legal name for C Line (©) / P Line (℗).
+  rightsHolderName: string;
   tracks: {
     title: string;
     trackNumber: number;

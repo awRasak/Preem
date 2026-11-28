@@ -136,6 +136,10 @@ export const tunearoProvider: DistributionProvider = {
         release_date: input.releaseDate,
         label_name: input.labelName,
         copyright_year: input.copyrightYear,
+        // C Line (©) / P Line (℗): full registered legal name of the rights holder.
+        copyright_holder: input.rightsHolderName,
+        producer_copyright_holder: input.rightsHolderName,
+        producer_copyright_year: input.copyrightYear,
         licensed_territories_include: "WORLD",
       }),
     });

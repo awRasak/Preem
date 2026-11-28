@@ -9,6 +9,7 @@ import {
   type TrackForDistribution,
 } from "./mapper";
 import { distributionEligibility, type DistributionEligibility } from "./unlock";
+import { getPlatformSettings } from "@/lib/platform-settings";
 
 function contentTypeFor(path: string, fallback: string): string {
   const ext = path.split("?")[0].split(".").pop()?.toLowerCase();
@@ -34,6 +35,7 @@ export async function submitDropForDistribution({
   audioBytesFor,
   streetDateOverride = null,
   onTrackAdded,
+  rightsHolderName = "Preem",
 }: {
   drop: DropForDistribution;
   tracks: TrackForDistribution[];
@@ -49,6 +51,7 @@ export async function submitDropForDistribution({
     track: TrackForDistribution,
     info: { trackId: string; isrc?: string },
   ) => Promise<void>;
+  rightsHolderName?: string;
 }): Promise<{ externalId: string; streetDate: string }> {
   const provider = getProvider();
   if (!provider) {
@@ -60,7 +63,7 @@ export async function submitDropForDistribution({
 
   const streetDate = streetDateFor(drop.window_end, streetDateOverride);
   const release = await provider.createRelease(
-    mapDropToRelease(drop, tracks, streetDate),
+    mapDropToRelease(drop, tracks, streetDate, rightsHolderName),
   );
 
   const art = await artworkBytes();
@@ -239,6 +242,8 @@ export async function submitDropJob({
       ? `Street date is ${leadTimeDays(streetDate)} day(s) out -- some stores (notably Boomplay) can take ~2 weeks to ingest, so they may go live late.`
       : null;
 
+  const settings = await getPlatformSettings(admin);
+
   const { data: job } = await admin
     .from("distribution_jobs")
     .upsert(
@@ -295,6 +300,7 @@ export async function submitDropJob({
           .eq("id", track.id);
       },
       streetDateOverride,
+      rightsHolderName: settings.rightsHolderName,
     });
 
     const { data: updated } = await admin

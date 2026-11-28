@@ -55,6 +55,7 @@ export function mapDropToRelease(
   drop: DropForDistribution,
   tracks: TrackForDistribution[],
   streetDate: string,
+  rightsHolderName = "Preem",
 ): ReleaseInput {
   return {
     title: drop.title,
@@ -64,6 +65,7 @@ export function mapDropToRelease(
     releaseDate: streetDate,
     labelName: "Preem",
     copyrightYear: new Date(streetDate).getFullYear(),
+    rightsHolderName,
     tracks: tracks.map((t) => ({
       title: t.title,
       trackNumber: t.track_number,
