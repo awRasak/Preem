@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ArtistShell } from "@/components/ArtistShell";
 import { Button } from "@/components/Button";
@@ -9,7 +10,13 @@ import { artworkFallback } from "@/lib/placeholder";
 import { DeleteDropButton } from "../dashboard/DeleteDropButton";
 import type { Drop } from "@/lib/types";
 
-export default async function ArtistDropsPage() {
+export default async function ArtistDropsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ filter?: string }>;
+}) {
+  const { filter: rawFilter } = await searchParams;
+  const filter = ["active", "archived"].includes(rawFilter ?? "") ? rawFilter! : "active";
   const supabase = await createClient();
   const {
     data: { user },
@@ -23,23 +30,13 @@ export default async function ArtistDropsPage() {
     .single();
   if (!artist) redirect("/artist/login");
 
-  const { data: drops } = await supabase
+  let dropsQuery = supabase
     .from("drops")
     .select("*")
-    .eq("artist_id", user.id)
-    .order("created_at", { ascending: false });
-
-  const dropIds = (drops ?? []).map((d) => d.id);
-  const { data: tracks } = dropIds.length
-    ? await supabase.from("drop_tracks").select("drop_id, audio_file_path").in("drop_id", dropIds)
-    : { data: [] as { drop_id: string; audio_file_path: string }[] };
-
-  const pathsByDrop = new Map<string, string[]>();
-  for (const t of tracks ?? []) {
-    const list = pathsByDrop.get(t.drop_id) ?? [];
-    list.push(t.audio_file_path);
-    pathsByDrop.set(t.drop_id, list);
-  }
+    .eq("artist_id", user.id);
+  if (filter === "archived") dropsQuery = dropsQuery.eq("status", "archived");
+  else dropsQuery = dropsQuery.neq("status", "archived");
+  const { data: drops } = await dropsQuery.order("created_at", { ascending: false });
 
   return (
     <ArtistShell
@@ -54,6 +51,20 @@ export default async function ArtistDropsPage() {
           <Button href="/artist/drops/new" variant="primary">
             + New drop
           </Button>
+        </div>
+        <div className="mb-4 flex gap-1">
+          <Link
+            href="/artist/drops"
+            className={`rounded-full px-3 py-1 text-xs font-bold ${filter === "active" ? "bg-surface-2 text-paper" : "text-muted hover:text-paper"}`}
+          >
+            Active
+          </Link>
+          <Link
+            href="/artist/drops?filter=archived"
+            className={`rounded-full px-3 py-1 text-xs font-bold ${filter === "archived" ? "bg-surface-2 text-paper" : "text-muted hover:text-paper"}`}
+          >
+            Archived
+          </Link>
         </div>
 
         <div className="divide-y divide-line rounded-xl border border-line">
@@ -87,7 +98,9 @@ export default async function ArtistDropsPage() {
                   </div>
                 </div>
                 <div className="flex flex-shrink-0 items-center gap-2">
-                  {drop.status === "draft" ? (
+                  {drop.status === "archived" ? (
+                    <Badge status="closed">Archived</Badge>
+                  ) : drop.status === "draft" ? (
                     <Badge status="pending">Draft</Badge>
                   ) : drop.is_exclusive ? (
                     <Badge status="exclusive">Exclusive</Badge>
@@ -96,7 +109,7 @@ export default async function ArtistDropsPage() {
                   ) : (
                     <Badge status="closed">Released</Badge>
                   )}
-                  <DeleteDropButton dropId={drop.id} audioPaths={pathsByDrop.get(drop.id) ?? []} />
+                  <DeleteDropButton dropId={drop.id} />
                 </div>
               </div>
             );

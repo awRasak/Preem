@@ -1,7 +1,7 @@
 export type ApprovalStatus = "pending" | "approved" | "rejected";
 export type PurchaseStatus = "pending" | "success" | "failed";
 export type ReleaseType = "single" | "ep" | "album";
-export type DropStatus = "draft" | "published";
+export type DropStatus = "draft" | "published" | "archived";
 export type Genre =
   | "afrobeats"
   | "hip_hop"
@@ -50,6 +50,7 @@ export type Drop = {
   window_start: string;
   window_end: string | null;
   presave_enabled: boolean;
+  archived_at: string | null;
   is_exclusive: boolean;
   featured_on_marquee?: boolean;
   created_at: string;

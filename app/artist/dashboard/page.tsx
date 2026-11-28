@@ -49,6 +49,7 @@ export default async function ArtistDashboardPage() {
       .from("drops")
       .select("*")
       .eq("artist_id", user.id)
+      .neq("status", "archived")
       .order("created_at", { ascending: false }),
     supabase
       .from("purchases")

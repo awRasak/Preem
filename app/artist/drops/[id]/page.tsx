@@ -9,6 +9,7 @@ import { DropHeaderEditable } from "./DropHeaderEditable";
 import { PreSavePanel } from "./PreSavePanel";
 import { TrackSplitManager } from "./TrackSplitManager";
 import { DistributionPanel } from "./DistributionPanel";
+import { DropLifecycle } from "./DropLifecycle";
 import type { Drop, DropTrack, TrackChangeRequest } from "@/lib/types";
 
 export default async function ArtistDropDetailPage({
@@ -100,6 +101,14 @@ export default async function ArtistDropDetailPage({
           artistName={artistName ?? ""}
           hasSales={(buyers?.length ?? 0) > 0}
           pendingRequests={(changeRequestsData ?? []) as TrackChangeRequest[]}
+        />
+
+        <DropLifecycle
+          dropId={drop.id}
+          dropTitle={drop.title as string}
+          status={drop.status as string}
+          hasSales={(buyers?.length ?? 0) > 0}
+          isExclusive={Boolean(drop.is_exclusive)}
         />
 
         {!live && <DistributionGuidance dropId={drop.id} />}

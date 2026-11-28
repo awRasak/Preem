@@ -105,7 +105,11 @@ export function ArtistsTable({ artists }: { artists: AdminArtist[] }) {
                     {a.approvalStatus}
                   </Badge>
                 </td>
-                <td className="py-2.5 pr-4 font-mono">{a.dropCount}</td>
+                <td className="py-2.5 pr-4 font-mono">
+                  <Link href={`/admin/artists/${a.id}/songs`} className="hover:underline">
+                    {a.dropCount}
+                  </Link>
+                </td>
                 <td className="py-2.5 pr-4 font-mono">{a.salesCount}</td>
                 <td className="py-2.5 text-xs text-muted">
                   {new Date(a.createdAt).toLocaleDateString("en-NG", {

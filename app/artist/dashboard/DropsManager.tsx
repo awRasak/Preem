@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+// createClient no longer needed — deletes go through the guarded lifecycle API.
 import { Badge } from "@/components/Badge";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Spinner } from "@/components/Loader";
@@ -55,19 +55,20 @@ export function DropsManager({ drops }: { drops: ManagedDrop[] }) {
     const ids = pendingIds;
     if (!ids || ids.length === 0) return;
     setDeleting(true);
+    setError(null);
     try {
-      const supabase = createClient();
-      // Storage first: RLS already guarantees the DB rows belong to this
-      // artist, but bucket cleanup needs the paths before the cascade takes
-      // the tracks with them.
-      const audioPaths = drops
-        .filter((d) => ids.includes(d.id))
-        .flatMap((d) => d.audioPaths);
-      if (audioPaths.length > 0) {
-        await supabase.storage.from("audio").remove(audioPaths);
+      // Use the guarded lifecycle API for each drop: it refuses to hard-delete
+      // drops with sales (protecting purchase history + buyer access) and
+      // cleans up storage. Artists must archive those instead.
+      for (const id of ids) {
+        const res = await fetch(`/api/artist/drops/${id}/lifecycle`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "delete" }),
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(body?.error ?? "Could not delete.");
       }
-      const { error } = await supabase.from("drops").delete().in("id", ids);
-      if (error) throw new Error(error.message);
       setSelected(new Set());
       setPendingIds(null);
       router.refresh();

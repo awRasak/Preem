@@ -69,6 +69,7 @@ export function SongsTable({ songs }: { songs: AdminSong[] }) {
               <th className="pb-2 pr-4 font-bold">Status</th>
               <th className="pb-2 pr-4 font-bold">Price</th>
               <th className="pb-2 pr-4 font-bold">Sales</th>
+              <th className="pb-2 font-bold">Manage</th>
             </tr>
           </thead>
           <tbody>
@@ -112,12 +113,20 @@ export function SongsTable({ songs }: { songs: AdminSong[] }) {
                   </Link>
                 </td>
                 <td className="py-2.5 pr-4">
-                  <Badge status={s.status === "published" ? "live" : "pending"}>
+                  <Badge status={s.status === "published" ? "live" : s.status === "archived" ? "closed" : "pending"}>
                     {s.status}
                   </Badge>
                 </td>
                 <td className="py-2.5 pr-4 font-mono">{formatNaira(s.minPriceKobo)}</td>
-                <td className="py-2.5 font-mono">{s.salesCount}</td>
+                <td className="py-2.5 pr-4 font-mono">{s.salesCount}</td>
+                <td className="py-2.5">
+                  <Link
+                    href={`/admin/songs/${s.id}`}
+                    className="rounded-full border border-line-strong px-3 py-1.5 text-xs font-bold text-muted transition-colors hover:bg-surface-2 hover:text-paper"
+                  >
+                    Manage
+                  </Link>
+                </td>
               </tr>
             ))}
           </tbody>

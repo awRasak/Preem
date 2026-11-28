@@ -2,31 +2,37 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Spinner } from "@/components/Loader";
 
 export function DeleteDropButton({
   dropId,
-  audioPaths,
 }: {
   dropId: string;
-  audioPaths: string[];
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleDelete() {
     setLoading(true);
-    const supabase = createClient();
-    if (audioPaths.length > 0) {
-      await supabase.storage.from("audio").remove(audioPaths);
+    setError(null);
+    try {
+      const res = await fetch(`/api/artist/drops/${dropId}/lifecycle`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete" }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(body?.error ?? "Could not delete.");
+      setOpen(false);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not delete.");
+    } finally {
+      setLoading(false);
     }
-    await supabase.from("drops").delete().eq("id", dropId);
-    setLoading(false);
-    setOpen(false);
-    router.refresh();
   }
 
   return (
@@ -44,10 +50,11 @@ export function DeleteDropButton({
           "Delete"
         )}
       </button>
+      {error && <p className="mt-1 text-xs text-[#ff6b6b]">{error}</p>}
       <ConfirmDialog
         open={open}
         title="Delete drop?"
-        description="Delete this drop? Fans who already bought keep their access. This cannot be undone."
+        description="Delete this drop? Drops with sales can't be deleted (use Archive instead) so buyers keep access. This cannot be undone."
         confirmLabel="Delete"
         onConfirm={handleDelete}
         onCancel={() => !loading && setOpen(false)}
