@@ -91,7 +91,7 @@ export async function POST(req: Request) {
     );
   }
 
-  // Gateway rails refuse sub-₦50 amounts (Monipay: "at least 5000"), so a
+  // Gateway rails refuse sub-minimum amounts (the platform floor), so a
   // low artist minimum alone would strand the fan at the popup.
   if (amountKobo < MIN_CHECKOUT_KOBO) {
     return NextResponse.json(

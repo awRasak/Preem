@@ -87,7 +87,7 @@ export async function PUT(
   } = parsed.data;
 
   if (ticket_price_kobo < MIN_CHECKOUT_KOBO) {
-    return NextResponse.json({ error: "Ticket price must be at least ₦50." }, { status: 400 });
+    return NextResponse.json({ error: `Ticket price must be at least ₦${MIN_CHECKOUT_KOBO / 100}.` }, { status: 400 });
   }
 
   const start = new Date(start_at);

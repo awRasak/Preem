@@ -162,7 +162,7 @@ export default function CreateDropWizard() {
 
   function step3Valid() {
     const minKobo = Math.round((Number(state.minPriceNaira) || 0) * 100);
-    // Rails won't process sub-₦50 amounts -- block unpayable minimums here
+    // Rails won't process sub-minimum amounts -- block unpayable minimums here
     // rather than stranding fans at the popup.
     if (minKobo < MIN_CHECKOUT_KOBO) return false;
     if (isBundle) {

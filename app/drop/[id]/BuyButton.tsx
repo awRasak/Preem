@@ -68,7 +68,7 @@ export function BuyButton({
   // same way Bandcamp/Patreon's suggested-amount buttons do -- "custom"
   // reveals the free-text field so the minimum is always reachable.
   // Chips anchor on the payable floor (artist min, but never below the
-  // ₦50 rail floor) so every suggested amount actually pays.
+  // platform minimum) so every suggested amount actually pays.
   const floorNaira = Math.max(minPriceKobo, MIN_CHECKOUT_KOBO) / 100;
   const priceChipsNaira = useMemo(() => {
     return [floorNaira, floorNaira * 2, floorNaira * 5];
@@ -126,7 +126,7 @@ export function BuyButton({
   }
 
   const amountKobo = Math.round(Number(amountNaira) * 100);
-  // Gateway rails refuse sub-₦50 amounts, so the effective floor is the
+  // Gateway rails refuse sub-minimum amounts, so the effective floor is the
   // higher of the artist's minimum and the platform floor (same floor the
   // chips anchor on above).
   const floorKobo = Math.round(floorNaira * 100);

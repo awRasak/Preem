@@ -42,10 +42,10 @@ export async function POST(req: Request) {
     cover_art_path,
   } = parsed.data;
 
-  // Rails won't process sub-₦50 amounts -- block unpayable ticket prices.
+  // Block unpayable ticket prices below the platform floor.
   if (ticket_price_kobo < MIN_CHECKOUT_KOBO) {
     return NextResponse.json(
-      { error: "Ticket price must be at least ₦50." },
+      { error: `Ticket price must be at least ₦${MIN_CHECKOUT_KOBO / 100}.` },
       { status: 400 },
     );
   }
