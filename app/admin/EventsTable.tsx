@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { formatNaira } from "@/lib/format";
+import { rowMatchesQuery } from "@/lib/search";
 import { artworkFallback } from "@/lib/placeholder";
 import { MoreHorizontal } from "lucide-react";
 
@@ -36,15 +37,10 @@ export function EventsTable({ events }: { events: AdminEvent[] }) {
   const router = useRouter();
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     if (!q) return events;
-    return events.filter(
-      (e) =>
-        e.title.toLowerCase().includes(q) ||
-        e.artistName.toLowerCase().includes(q) ||
-        (e.venue ?? "").toLowerCase().includes(q) ||
-        (e.city ?? "").toLowerCase().includes(q) ||
-        e.status.toLowerCase().includes(q),
+    return events.filter((e) =>
+      rowMatchesQuery([e.title, e.artistName, e.venue, e.city, e.status], q),
     );
   }, [events, query]);
 

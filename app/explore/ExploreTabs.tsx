@@ -7,6 +7,7 @@ import { ShowCard } from "@/components/ShowCard";
 import { ArtistCircle } from "@/components/ArtistCircle";
 import { GENRES } from "@/lib/genres";
 import { isDropLive, isEndingSoon } from "@/lib/format";
+import { rowMatchesQuery } from "@/lib/search";
 import type { Artist, Drop } from "@/lib/types";
 import type { ShowCardShow } from "@/components/ShowCard";
 
@@ -37,33 +38,25 @@ export function ExploreTabs({
   const [genre, setGenre] = useState<string>("all");
 
   const filteredDrops = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
     return drops.filter((d) => {
       if (genre !== "all" && d.genre !== genre && d.secondary_genre !== genre) return false;
       if (!q) return true;
-      return (
-        d.title.toLowerCase().includes(q) ||
-        (d.artist?.stage_name ?? "").toLowerCase().includes(q)
-      );
+      return rowMatchesQuery([d.title, d.artist?.stage_name, d.genre, d.secondary_genre], q);
     });
   }, [drops, search, genre]);
 
   const filteredArtists = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
     if (!q) return artists;
-    return artists.filter((a) => a.stage_name.toLowerCase().includes(q));
+    return artists.filter((a) => rowMatchesQuery([a.stage_name], q));
   }, [artists, search]);
 
   const filteredShows = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
     if (!q) return shows;
-    return shows.filter(
-      (s) =>
-        s.title.toLowerCase().includes(q) ||
-        (s.artist_name ?? "").toLowerCase().includes(q) ||
-        (s.artist?.stage_name ?? "").toLowerCase().includes(q) ||
-        (s.venue ?? "").toLowerCase().includes(q) ||
-        (s.city ?? "").toLowerCase().includes(q),
+    return shows.filter((s) =>
+      rowMatchesQuery([s.title, s.artist_name, s.artist?.stage_name, s.venue, s.city], q),
     );
   }, [shows, search]);
 

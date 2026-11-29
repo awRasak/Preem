@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/Button";
 import { PayoutRow } from "./PayoutRow";
+import { rowMatchesQuery } from "@/lib/search";
 
 export type PayoutArtist = {
   artistId: string;
@@ -18,9 +19,9 @@ export function PayoutsTable({ artists }: { artists: PayoutArtist[] }) {
   const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     if (!q) return artists;
-    return artists.filter((a) => a.stageName.toLowerCase().includes(q));
+    return artists.filter((a) => rowMatchesQuery([a.stageName], q));
   }, [artists, query]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));

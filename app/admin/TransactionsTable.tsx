@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Check, Copy, RefreshCw, Search, ShieldCheck, Wallet } from "lucide-react";
 import { Button } from "@/components/Button";
 import { formatNaira } from "@/lib/format";
+import { rowMatchesQuery } from "@/lib/search";
 
 export type Transaction = {
   type: "purchase" | "ticket" | "gift" | "merch" | "unlock";
@@ -123,19 +124,14 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
   );
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     return visible.filter((t) => {
       if (typeFilter !== "all" && t.type !== typeFilter) return false;
       if (statusFilter === "paid" && t.status !== "success" && t.status !== "paid") return false;
       if (statusFilter === "pending" && t.status !== "pending") return false;
       if (statusFilter === "failed" && t.status !== "failed") return false;
       if (!q) return true;
-      return (
-        t.fanEmail.toLowerCase().includes(q) ||
-        t.title.toLowerCase().includes(q) ||
-        t.ref.toLowerCase().includes(q) ||
-        t.type.toLowerCase().includes(q)
-      );
+      return rowMatchesQuery([t.fanEmail, t.title, t.ref, t.type], q);
     });
   }, [visible, query, typeFilter, statusFilter]);
 
