@@ -106,11 +106,17 @@ export default async function AdminPayoutsPage() {
     );
   }
 
+  const withBankDetails = new Set(
+    (payoutRows ?? [])
+      .filter((p) => p.bank_code && p.account_number && p.account_name)
+      .map((p) => p.artist_id),
+  );
+
   const payoutArtists: PayoutArtist[] = (approvedArtists ?? []).map((a) => ({
     artistId: a.id,
     stageName: a.stage_name,
     balanceKobo: balanceByArtist.get(a.id) ?? 0,
-    hasBankDetails: Boolean(a.bank_code && a.account_number && a.account_name),
+    hasBankDetails: withBankDetails.has(a.id),
   }));
 
   return (

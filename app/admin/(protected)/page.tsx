@@ -49,6 +49,7 @@ export default async function AdminPage({
     settings,
     { data: pendingArtists },
     { data: approvedArtists },
+    { data: payoutRows },
     { data: unpaidPurchases },
     { data: unpaidGifts },
     { data: unpaidMerch },
@@ -74,8 +75,11 @@ export default async function AdminPage({
       .order("created_at", { ascending: true }),
     createAdminClient()
       .from("artists")
-      .select("id, stage_name, bank_code, account_number, account_name")
+      .select("id, stage_name")
       .eq("approval_status", "approved"),
+    createAdminClient()
+      .from("artist_payout_details")
+      .select("artist_id, bank_code, account_number, account_name"),
     supabase
       .from("purchases")
       .select("id, drop_id, track_id, amount_kobo")
@@ -186,6 +190,11 @@ export default async function AdminPage({
     );
   }
   let owedKobo = 0;
+  const withBankDetails = new Set(
+    (payoutRows ?? [])
+      .filter((p) => p.bank_code && p.account_number && p.account_name)
+      .map((p) => p.artist_id),
+  );
   const noBankNames: string[] = [];
   for (const a of approvedArtists ?? []) {
     const { shares } = planArtistShares(a.id, sheetPurchases, settings.dropCommissionBps, ctx);
@@ -196,7 +205,7 @@ export default async function AdminPage({
       .reduce((s, g) => s + applyCommission(g.amount_kobo, settings.giftCommissionBps), 0);
     total += merchByArtist.get(a.id) ?? 0;
     owedKobo += total;
-    if (total > 0 && !(a.bank_code && a.account_number && a.account_name)) {
+    if (total > 0 && !withBankDetails.has(a.id)) {
       noBankNames.push(a.stage_name);
     }
   }

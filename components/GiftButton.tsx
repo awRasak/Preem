@@ -362,6 +362,17 @@ export function GiftButton({
                     Your gift went straight to {artistName}. We&apos;ve emailed you a
                     confirmation.
                   </p>
+                  {reference && (
+                    <div className="mb-4 rounded-lg border border-line-strong bg-surface-2 p-3 text-left text-xs">
+                      <div className="mb-1 flex justify-between gap-2">
+                        <span className="text-muted">Amount</span>
+                        <span>{formatNaira(amountKobo)}</span>
+                      </div>
+                      <div className="border-t border-line pt-1 font-mono text-muted">
+                        Reference {reference}
+                      </div>
+                    </div>
+                  )}
                   <Button
                     variant="primary"
                     className="w-full"

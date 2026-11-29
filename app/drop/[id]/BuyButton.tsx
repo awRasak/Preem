@@ -418,6 +418,17 @@ export function BuyButton({
                     </>
                   )}
                 </p>
+                {reference && (
+                  <div className="mb-4 rounded-lg border border-line-strong bg-surface-2 p-3 text-left text-xs">
+                    <div className="mb-1 flex justify-between gap-2">
+                      <span className="text-muted">Amount</span>
+                      <span>{formatNaira(amountKobo)}</span>
+                    </div>
+                    <div className="border-t border-line pt-1 font-mono text-muted">
+                      Reference {reference}
+                    </div>
+                  </div>
+                )}
                 {(thankYouText || thankYouMediaUrl) && (
                   <div className="mb-4 rounded-lg border border-line-strong bg-surface-2 p-4 text-left">
                     <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted">
