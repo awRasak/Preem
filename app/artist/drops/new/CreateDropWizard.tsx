@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -46,6 +47,7 @@ export default function CreateDropWizard() {
   const [step, setStep] = useState<Step>("capture");
   const [state, setState] = useState<WizardState>(initialWizardState());
   const [showPreview, setShowPreview] = useState(false);
+  const dialogRef = useDialogA11y({ open: showPreview, onClose: () => setShowPreview(false) });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<"publish" | "save" | null>(null);
   const [progress, setProgress] = useState<{ label: string; percent: number | null } | null>(
@@ -581,6 +583,7 @@ export default function CreateDropWizard() {
 
       {showPreview && (
         <div
+          ref={dialogRef}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
           onClick={() => setShowPreview(false)}
         >

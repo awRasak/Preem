@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { rowMatchesQuery } from "@/lib/search";
 
 export type AdminArtist = {
@@ -27,6 +28,7 @@ export function ArtistsTable({ artists }: { artists: AdminArtist[] }) {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkError, setBulkError] = useState<string | null>(null);
   const [emailOpen, setEmailOpen] = useState(false);
+  const dialogRef = useDialogA11y({ open: emailOpen, onClose: () => setEmailOpen(false) });
   const [emailSubject, setEmailSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
   const [emailBusy, setEmailBusy] = useState(false);
@@ -275,7 +277,7 @@ export function ArtistsTable({ artists }: { artists: AdminArtist[] }) {
       )}
 
       {emailOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg rounded-xl border border-line bg-surface p-6">
             <h2 className="mb-4 text-lg font-bold">Email all artists</h2>
             <div className="mb-3">
