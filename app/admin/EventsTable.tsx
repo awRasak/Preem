@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -34,6 +35,7 @@ export function EventsTable({ events }: { events: AdminEvent[] }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const menuDialogRef = useDialogA11y({ open: openMenu !== null, onClose: () => setOpenMenu(null), lockScroll: false, inertBackground: false });
   const router = useRouter();
 
   const filtered = useMemo(() => {
@@ -103,6 +105,7 @@ export function EventsTable({ events }: { events: AdminEvent[] }) {
                   {openMenu === e.id && (
                     <>
                       <div
+                        ref={menuDialogRef}
                         className="fixed inset-0 z-40"
                         onClick={() => setOpenMenu(null)}
                         aria-hidden="true"

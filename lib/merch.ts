@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sendMerchReceiptEmail } from "@/lib/email";
 
 // Marks a merch order success (pending -> success only, like every other
 // product) and decrements item stock via an optimistic-locking write
@@ -17,7 +18,7 @@ export async function markMerchOrderSuccess(
 ): Promise<{ status: string; oversold: boolean } | null> {
   const { data: order } = await supabase
     .from("merch_orders")
-    .select("id, item_id, quantity, amount_kobo")
+    .select("id, item_id, quantity, amount_kobo, fan_email, fan_name, merch_items(title)")
     .eq("paystack_ref", reference)
     .in("status", ["pending", "failed"])
     .maybeSingle();
@@ -75,5 +76,23 @@ export async function markMerchOrderSuccess(
     .maybeSingle();
 
   if (error || !confirmed) return null;
+
+  // Best-effort receipt email.
+  (async () => {
+    try {
+      const item = Array.isArray(order.merch_items) ? order.merch_items[0] : order.merch_items;
+      await sendMerchReceiptEmail({
+        to: order.fan_email,
+        fanName: order.fan_name,
+        itemTitle: item?.title ?? "Merch item",
+        quantity: order.quantity,
+        amountKobo: order.amount_kobo,
+        reference,
+      });
+    } catch (err) {
+      console.error("merch receipt email failed:", err);
+    }
+  })();
+
   return { status: "success", oversold };
 }

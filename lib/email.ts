@@ -313,6 +313,50 @@ export async function sendSplitInviteEmail({
   });
 }
 
+export async function sendMerchReceiptEmail({
+  to,
+  fanName,
+  itemTitle,
+  quantity,
+  amountKobo,
+  reference,
+}: {
+  to: string;
+  fanName: string;
+  itemTitle: string;
+  quantity: number;
+  amountKobo: number;
+  reference: string;
+}) {
+  if (!resend) return;
+  const safeFan = escapeHtml(fanName);
+  const safeItem = escapeHtml(itemTitle);
+  await resend.emails.send({
+    from: FROM,
+    to,
+    subject: `Your merch order — ${safeItem}`,
+    html: `
+      <div style="font-family: -apple-system, sans-serif; max-width: 480px; margin: 0 auto; color: #1a1a1a;">
+        <h2 style="margin-bottom: 4px;">Thanks, ${safeFan}!</h2>
+        <p style="color: #555;">Your order for <strong>${quantity} × ${safeItem}</strong> is confirmed. Preem ships it to you.</p>
+        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+          <tr>
+            <td style="padding: 8px 0; border-bottom: 1px solid #eee; color: #777;">Total paid</td>
+            <td style="padding: 8px 0; border-bottom: 1px solid #eee; text-align: right;">${formatNaira(amountKobo)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #777;">Reference</td>
+            <td style="padding: 8px 0; text-align: right; font-family: monospace; font-size: 12px;">${escapeHtml(reference)}</td>
+          </tr>
+        </table>
+        <p style="color: #555;">Track your order in <a href="${process.env.NEXT_PUBLIC_APP_URL ?? "https://preem.ng"}/fans" style="color: #1a1a1a;">My Music Collections</a>.</p>
+        <p style="color: #aaa; font-size: 12px; margin-top: 32px;">Questions? Reply to this email.</p>
+      </div>
+    `,
+  });
+}
+
+
 export async function sendDistributionUnlockReceiptEmail({
   to,
   artistName,
