@@ -40,6 +40,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Purchase not found" }, { status: 404 });
   }
 
+  let collected: number | undefined;
   try {
     // Squad reports "Success"/"Failed"/"Abandoned" capitalized; lib/squad
     // normalizes it to lowercase before this check.
@@ -56,7 +57,7 @@ export async function GET(req: Request) {
     // access is granted (guards against a tampered inline popup amount).
     // Monipay reports net of fees, so compare the gross collected -- Paystack
     // and Squad both report gross already.
-    const collected =
+    collected =
       existing.gateway === "monipay" ? monipayCollected(tx) : tx.amount;
     if (typeof collected === "number" && collected < existing.amount_kobo) {
       console.error(
@@ -73,7 +74,7 @@ export async function GET(req: Request) {
     ? await markPurchaseSuccess(supabase, reference)
     : showTicket
       ? await markShowTicketSuccess(supabase, reference)
-      : await markMerchOrderSuccess(supabase, reference);
+      : await markMerchOrderSuccess(supabase, reference, collected);
 
   if (!confirmed || confirmed.status !== "success") {
     return NextResponse.json(

@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {
   verifyTransaction as verifyMonipayTransaction,
   monipayCandidateRefs,
+  monipayCollected,
 } from "@/lib/monipay";
 import { markPurchaseSuccess } from "@/lib/purchases";
 import { markShowTicketSuccess } from "@/lib/show-tickets";
@@ -34,10 +35,14 @@ export async function POST(req: Request) {
   }
 
   const supabase = createAdminClient();
-  const eventName = a caller with
+  // Never trust a reference supplied only in the webhook body: a caller with
   // one real payment could otherwise replay it against any pending row it
   // names in metadata. Monipay's verify response tells us the reference the
   // transaction was actually registered under -- use that, and nothing else.
+  const eventName =
+    event && typeof event === "object" && "event" in event
+      ? String((event as Record<string, unknown>).event)
+      : "unknown";
   const candidates = monipayCandidateRefs(event);
 
   let matched: string | null = null;
@@ -45,19 +50,19 @@ export async function POST(req: Request) {
     try {
       const tx = await verifyMonipayTransaction(candidate);
       if (tx.status !== "success") continue;
-      const paidAmount =
-        typeof tx.amount === "number" ? tx.amount : undefined;
-      // The completed payment may be addressable by Monipay's reference or
-      // by our own (registration honored) -- the mark helpers no-op when the
-      // reference isn't theirs, so trying both plus the metadata row is safe.
-      const targets = [candidate];
-      if (typeof ourRef === "string" && ourRef.length >= 4) targets.push(ourRef);
+      // Monipay's `amount` is net of its fee; every guard compares gross.
+      const paidAmount = monipayCollected(tx);
+      const registeredRef =
+        typeof tx.reference === "string" && tx.reference.length >= 4
+          ? tx.reference
+          : candidate;
+      const targets = [registeredRef];
       for (const target of targets) {
         const [purchase, ticket, gift, merch, unlock] = await Promise.all([
           markPurchaseSuccess(supabase, target, paidAmount),
           markShowTicketSuccess(supabase, target, paidAmount),
           markGiftSuccess(supabase, target, paidAmount),
-          markMerchOrderSuccess(supabase, target),
+          markMerchOrderSuccess(supabase, target, paidAmount),
           markDistributionUnlockSuccess(supabase, target, paidAmount),
         ]);
         if (
