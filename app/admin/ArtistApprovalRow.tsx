@@ -15,15 +15,23 @@ export function ArtistApprovalRow({
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function setStatus(status: "approved" | "rejected") {
+    if (!window.confirm(`${status === "approved" ? "Approve" : "Reject"} ${stageName}?`)) return;
     setLoading(true);
-    await fetch(`/api/admin/artists/${id}`, {
+    setError(null);
+    const res = await fetch(`/api/admin/artists/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
     setLoading(false);
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      setError(body?.error ?? "Could not update.");
+      return;
+    }
     router.refresh();
   }
 
@@ -43,7 +51,9 @@ export function ArtistApprovalRow({
           </a>
         )}
       </td>
-      <td className="flex justify-end gap-2 py-3">
+      <td className="flex flex-col items-end gap-1 py-3">
+        {error && <span className="text-xs text-[#ff6b6b]">{error}</span>}
+        <div className="flex gap-2">
         <Button
           variant="outline"
           disabled={loading}
@@ -60,6 +70,7 @@ export function ArtistApprovalRow({
         >
           Approve
         </Button>
+        </div>
       </td>
     </tr>
   );
