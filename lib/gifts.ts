@@ -57,6 +57,7 @@ export async function markGiftSuccess(
       fanName: gift.fan_name,
       artistName: artistName ?? "the artist",
       amountKobo: gift.amount_kobo,
+      reference: gift.paystack_ref,
     }).catch((err) => console.error("sendGiftThankYouEmail failed:", err));
   }
 

@@ -78,11 +78,13 @@ export async function sendGiftThankYouEmail({
   fanName,
   artistName,
   amountKobo,
+  reference,
 }: {
   to: string;
   fanName: string;
   artistName: string;
   amountKobo: number;
+  reference?: string;
 }) {
   if (!resend) return;
 
@@ -100,6 +102,7 @@ export async function sendGiftThankYouEmail({
           Your gift of <strong>${formatNaira(amountKobo)}</strong> went straight to
           <strong>${safeArtistName}</strong> — no middleman, no delay.
         </p>
+        ${reference ? `<p style="color:#aaa;font-size:12px;margin-top:8px;">Reference: ${escapeHtml(reference)}</p>` : ""}
         <p style="color: #aaa; font-size: 12px; margin-top: 32px;">Questions? Reply to this email.</p>
       </div>
     `,

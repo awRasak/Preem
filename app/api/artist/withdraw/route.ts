@@ -186,6 +186,25 @@ export async function POST() {
   let claimedKobo = 0;
   let transferAttempted = false;
 
+  async function releaseClaims() {
+    if (claimedItemIds.length > 0) await releaseItems(admin, claimedItemIds);
+    if (claimedGiftIds.length > 0) {
+      await admin.from("gifts").update({ paid_out: false }).in("id", claimedGiftIds);
+    }
+    if (claimedMerchIds.length > 0) {
+      await admin.from("merch_orders").update({ paid_out: false }).in("id", claimedMerchIds);
+    }
+    if (claimedTicketIds.length > 0) {
+      await admin.from("show_tickets").update({ paid_out: false }).in("id", claimedTicketIds);
+    }
+    if (claimedRoyaltyIds.length > 0) {
+      await admin
+        .from("royalty_earnings")
+        .update({ paid_out: false, paid_at: null })
+        .in("id", claimedRoyaltyIds);
+    }
+  }
+
   try {
     if (purchaseIds.length > 0) {
       const itemIds = await syncUnpaidItems(
@@ -259,24 +278,7 @@ export async function POST() {
     if (claimedKobo < MIN_PAYOUT_KOBO) {
       // Below the floor: release the claims so the rows keep accumulating
       // toward the next attempt instead of stranding paid_out.
-      if (claimedItemIds.length > 0) {
-        await releaseItems(admin, claimedItemIds);
-      }
-      if (claimedGiftIds.length > 0) {
-        await admin.from("gifts").update({ paid_out: false }).in("id", claimedGiftIds);
-      }
-      if (claimedMerchIds.length > 0) {
-        await admin.from("merch_orders").update({ paid_out: false }).in("id", claimedMerchIds);
-      }
-      if (claimedTicketIds.length > 0) {
-        await admin.from("show_tickets").update({ paid_out: false }).in("id", claimedTicketIds);
-      }
-      if (claimedRoyaltyIds.length > 0) {
-        await admin
-          .from("royalty_earnings")
-          .update({ paid_out: false, paid_at: null })
-          .in("id", claimedRoyaltyIds);
-      }
+      await releaseClaims();
       return NextResponse.json(
         {
           error: "Withdrawals start at ₦10,000 — keep selling.",
@@ -303,47 +305,68 @@ export async function POST() {
     }
 
     const reference = `withdraw_${crypto.randomUUID()}`;
-    const transfer = await monipay.initiateTransfer({
-      amountKobo: claimedKobo,
-      recipientCode,
-      reason: "Preem artist withdrawal",
-      reference,
-    });
-
-    await admin.from("payouts").insert({
+    // Record intent FIRST, with a stable reference. If the gateway call
+    // times out after accepting the transfer, a retry reuses this row's
+    // reference and the claims stay locked -- no second credit.
+    const { error: payoutError } = await admin.from("payouts").insert({
       artist_id: user.id,
       amount_kobo: claimedKobo,
       paystack_transfer_ref: reference,
-      status: transfer.status === "success" ? "success" : "pending",
+      status: "pending",
       payout_week: new Date().toISOString().slice(0, 10),
       gateway: "monipay",
     });
+    if (payoutError) throw new Error("Could not record the payout.");
 
-    // Only after a recorded transfer: settle fully-paid purchases.
+    transferAttempted = true;
+    let transferStatus: string;
+    try {
+      const transfer = await monipay.initiateTransfer({
+        amountKobo: claimedKobo,
+        recipientCode,
+        reason: "Preem artist withdrawal",
+        reference,
+      });
+      transferStatus = transfer.status;
+    } catch {
+      // Monipay has no status-verification endpoint. The transfer may already
+      // be in flight, so keep the payout pending and the claims locked.
+      return NextResponse.json(
+        {
+          error: `Transfer status is unknown — your withdrawal is being checked. Quote ${reference} to support.`,
+          code: "TRANSFER_UNCERTAIN",
+          reference,
+        },
+        { status: 502 },
+      );
+    }
+
+    const finalStatus =
+      transferStatus === "success" ? "success" : "failed";
+    await admin
+      .from("payouts")
+      .update({ status: finalStatus })
+      .eq("paystack_transfer_ref", reference);
+
+    if (finalStatus !== "success") {
+      // The gateway explicitly refused this transfer, so it is safe to let
+      // the rows be claimed again.
+      await releaseClaims();
+      return NextResponse.json(
+        { error: "Transfer failed — no money was sent." },
+        { status: 502 },
+      );
+    }
+
+    // Only after a recorded, successful transfer: settle fully-paid rows.
     await markSettledPurchases(admin, purchaseIds, payeesByPurchase);
 
     return NextResponse.json({ ok: true, amountKobo: claimedKobo });
   } catch (err) {
-    // Below-minimum and transfer failures alike release the claims, so the
-    // rows accumulate toward the next attempt instead of stranding paid_out.
-    if (claimedItemIds.length > 0) {
-      await releaseItems(admin, claimedItemIds);
-    }
-    if (claimedGiftIds.length > 0) {
-      await admin.from("gifts").update({ paid_out: false }).in("id", claimedGiftIds);
-    }
-    if (claimedMerchIds.length > 0) {
-      await admin.from("merch_orders").update({ paid_out: false }).in("id", claimedMerchIds);
-    }
-    if (claimedTicketIds.length > 0) {
-      await admin.from("show_tickets").update({ paid_out: false }).in("id", claimedTicketIds);
-    }
-    if (claimedRoyaltyIds.length > 0) {
-      await admin
-        .from("royalty_earnings")
-        .update({ paid_out: false, paid_at: null })
-        .in("id", claimedRoyaltyIds);
-    }
+    // Only release claims when we are certain no money moved. Once the
+    // gateway call was attempted, an error may be a timeout after a successful
+    // credit -- those rows stay locked and the payout row stays pending.
+    if (!transferAttempted) await releaseClaims();
     if (err instanceof Error) {
       return NextResponse.json({ error: err.message }, { status: 502 });
     }

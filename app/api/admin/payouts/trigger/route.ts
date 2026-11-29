@@ -171,6 +171,23 @@ export async function POST(req: Request) {
     candidateTickets: { id: string }[] = [],
   ) {
     const client = gateway === "monipay" ? monipay : paystack;
+
+    // A pending payout may already be with the gateway. Never claim fresh
+    // rows or send a second transfer until that one is resolved.
+    const { data: pendingPayout } = await supabase
+      .from("payouts")
+      .select("id, paystack_transfer_ref")
+      .eq("artist_id", artistId)
+      .eq("gateway", gateway)
+      .eq("status", "pending")
+      .limit(1)
+      .maybeSingle();
+    if (pendingPayout) {
+      throw new Error(
+        `A ${gateway} payout is already pending (${pendingPayout.paystack_transfer_ref}). Resolve it before retrying.`,
+      );
+    }
+
     const claimedItemIds: string[] = [];
     let claimedKobo = 0;
     const claimedGiftIds: string[] = [];
@@ -179,6 +196,20 @@ export async function POST(req: Request) {
     let claimedMerchKobo = 0;
     const claimedTicketIds: string[] = [];
     let claimedTicketKobo = 0;
+    let transferAttempted = false;
+
+    async function releaseClaims() {
+      if (claimedItemIds.length > 0) await releaseItems(supabase, claimedItemIds);
+      if (claimedGiftIds.length > 0) {
+        await supabase.from("gifts").update({ paid_out: false }).in("id", claimedGiftIds);
+      }
+      if (claimedMerchIds.length > 0) {
+        await supabase.from("merch_orders").update({ paid_out: false }).in("id", claimedMerchIds);
+      }
+      if (claimedTicketIds.length > 0) {
+        await supabase.from("show_tickets").update({ paid_out: false }).in("id", claimedTicketIds);
+      }
+    }
 
     try {
       if (candidatePurchases.length > 0) {
@@ -261,44 +292,69 @@ export async function POST(req: Request) {
       }
 
       const reference = `payout_${crypto.randomUUID()}`;
-      const transfer = await client.initiateTransfer({
-        amountKobo: totalKobo,
-        recipientCode,
-        reason: "Preem weekly payout",
-        reference,
-      });
-
-      await supabase.from("payouts").insert({
+      // Record intent with a stable reference before moving money. A timeout
+      // after acceptance must not cause a second transfer with a new ref.
+      const { error: payoutError } = await supabase.from("payouts").insert({
         artist_id: artistId,
         amount_kobo: totalKobo,
         paystack_transfer_ref: reference,
-        status: transfer.status === "success" ? "success" : "pending",
+        status: "pending",
         payout_week: new Date().toISOString().slice(0, 10),
         gateway,
       });
+      if (payoutError) throw new Error("Could not record the payout.");
+
+      transferAttempted = true;
+      let transferStatus: string;
+      try {
+        const transfer = await client.initiateTransfer({
+          amountKobo: totalKobo,
+          recipientCode,
+          reason: "Preem weekly payout",
+          reference,
+        });
+        transferStatus = transfer.status;
+      } catch {
+        // Ambiguous: the gateway may have accepted it. Keep claims locked.
+        throw new Error(
+          `Transfer status is unknown for ${gateway} payout ${reference}. Resolve it before retrying.`,
+        );
+      }
+
+      let finalStatus = transferStatus === "success" ? "success" : "failed";
+      if (finalStatus !== "success" && gateway === "paystack") {
+        // Paystack can be polled; a late success is still a success.
+        try {
+          const verified = await paystack.verifyTransfer(reference);
+          if (verified.status === "success") finalStatus = "success";
+        } catch {
+          // Verification itself failed -- stay pending, keep claims locked.
+          throw new Error(
+            `Could not verify ${gateway} payout ${reference}. Claims stay locked to prevent a double payment.`,
+          );
+        }
+      }
+      await supabase
+        .from("payouts")
+        .update({ status: finalStatus })
+        .eq("paystack_transfer_ref", reference);
+
+      if (finalStatus !== "success") {
+        // Gateway explicitly reported failure: safe to let rows be reclaimed.
+        await releaseClaims();
+        throw new Error(`${gateway} transfer failed — no money was sent.`);
+      }
 
       results.push({ gateway, amountKobo: totalKobo });
 
-      // Only after a recorded transfer: fully-settled purchases stop
-      // rescanning. Everything else (other unpaid payees, held pending
-      // shares) stays open for future runs.
+      // Only after a recorded, successful transfer: fully-settled purchases
+      // stop rescanning. Everything else stays open for future runs.
       await markSettledPurchases(supabase, candidatePurchases, payeesByPurchase);
     } catch (err) {
-      // Transfer never completed or was never recorded -- release the item
-      // claims so the next attempt isn't skipped. Synced amounts stay (they
-      // recompute fresh every run); purchases were never marked.
-      if (claimedItemIds.length > 0) {
-        await releaseItems(supabase, claimedItemIds);
-      }
-      if (claimedGiftIds.length > 0) {
-        await supabase.from("gifts").update({ paid_out: false }).in("id", claimedGiftIds);
-      }
-      if (claimedMerchIds.length > 0) {
-        await supabase.from("merch_orders").update({ paid_out: false }).in("id", claimedMerchIds);
-      }
-      if (claimedTicketIds.length > 0) {
-        await supabase.from("show_tickets").update({ paid_out: false }).in("id", claimedTicketIds);
-      }
+      // Release only when we are certain no money moved. Once a transfer was
+      // attempted, an error may be a timeout after a successful credit; the
+      // claims stay locked and the payout row stays pending.
+      if (!transferAttempted) await releaseClaims();
       throw err;
     }
   }
