@@ -323,16 +323,28 @@ export async function POST(req: Request) {
 
       let finalStatus = transferStatus === "success" ? "success" : "failed";
       if (finalStatus !== "success" && gateway === "paystack") {
-        // Paystack can be polled; a late success is still a success.
+        // Paystack can be polled; only a confirmed success may settle. A
+        // still-pending or unverifiable transfer keeps its claims locked.
         try {
           const verified = await paystack.verifyTransfer(reference);
           if (verified.status === "success") finalStatus = "success";
-        } catch {
-          // Verification itself failed -- stay pending, keep claims locked.
+          else
+            throw new Error(
+              `Paystack payout ${reference} is ${verified.status}. Claims stay locked to prevent a double payment.`,
+            );
+        } catch (e) {
+          if (e instanceof Error && e.message.includes(reference)) throw e;
           throw new Error(
-            `Could not verify ${gateway} payout ${reference}. Claims stay locked to prevent a double payment.`,
+            `Could not verify Paystack payout ${reference}. Claims stay locked to prevent a double payment.`,
           );
         }
+      }
+      if (finalStatus !== "success" && gateway === "monipay") {
+        // No verification endpoint exists, so a non-success response may
+        // still mean the transfer reached the bank. Keep it pending.
+        throw new Error(
+          `Monipay payout ${reference} returned ${transferStatus}. Claims stay locked to prevent a double payment.`,
+        );
       }
       await supabase
         .from("payouts")

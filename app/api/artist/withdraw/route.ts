@@ -341,22 +341,24 @@ export async function POST() {
       );
     }
 
-    const finalStatus =
-      transferStatus === "success" ? "success" : "failed";
-    await admin
-      .from("payouts")
-      .update({ status: finalStatus })
-      .eq("paystack_transfer_ref", reference);
-
-    if (finalStatus !== "success") {
-      // The gateway explicitly refused this transfer, so it is safe to let
-      // the rows be claimed again.
-      await releaseClaims();
+    // Monipay has no status-verification endpoint. Anything short of an
+    // explicit success is uncertain -- keep the payout pending and the claims
+    // locked rather than risking a second credit on a later retry.
+    if (transferStatus !== "success") {
       return NextResponse.json(
-        { error: "Transfer failed — no money was sent." },
+        {
+          error: `Transfer status is ${transferStatus} — your withdrawal is being checked. Quote ${reference} to support.`,
+          code: "TRANSFER_UNCERTAIN",
+          reference,
+        },
         { status: 502 },
       );
     }
+
+    await admin
+      .from("payouts")
+      .update({ status: "success" })
+      .eq("paystack_transfer_ref", reference);
 
     // Only after a recorded, successful transfer: settle fully-paid rows.
     await markSettledPurchases(admin, purchaseIds, payeesByPurchase);
