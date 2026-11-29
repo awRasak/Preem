@@ -102,7 +102,7 @@ export function DateTimePicker({
   min?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const dialogRef = useDialogA11y({ open, onClose: () => setOpen(false) });
+  const dialogRef = useDialogA11y({ open, onClose: () => setOpen(false), lockScroll: false, inertBackground: false });
   const [draft, setDraft] = useState<Draft>(defaultDraft);
   const [viewY, setViewY] = useState(draft.y);
   const [viewMo, setViewMo] = useState(draft.mo);

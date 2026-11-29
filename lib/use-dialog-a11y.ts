@@ -11,10 +11,14 @@ export function useDialogA11y({
   open,
   onClose,
   disableEscape = false,
+  lockScroll = true,
+  inertBackground = true,
 }: {
   open: boolean;
   onClose: () => void;
   disableEscape?: boolean;
+  lockScroll?: boolean;
+  inertBackground?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
@@ -24,13 +28,13 @@ export function useDialogA11y({
     previousFocus.current = (document.activeElement as HTMLElement) ?? null;
 
     const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    if (lockScroll) document.body.style.overflow = "hidden";
 
     // Mark background content inert so screen readers / keyboard users
     // can't reach it while the dialog is open. Restored on cleanup.
     const modalContainer = containerRef.current;
     const inerted: Element[] = [];
-    if (modalContainer) {
+    if (inertBackground && modalContainer) {
       for (const child of Array.from(document.body.children)) {
         if (child === modalContainer || child.contains(modalContainer)) continue;
         if (child.hasAttribute("inert")) continue;
@@ -75,7 +79,7 @@ export function useDialogA11y({
 
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = originalOverflow;
+      if (lockScroll) document.body.style.overflow = originalOverflow;
       for (const el of inerted) el.removeAttribute("inert");
       previousFocus.current?.focus?.();
     };
