@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Nav, NavLink } from "@/components/Nav";
@@ -20,6 +21,10 @@ import { organizationJsonLd } from "@/lib/seo";
 import type { Drop } from "@/lib/types";
 
 export const revalidate = 0;
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function MarketplacePage() {
   const supabase = await createClient();

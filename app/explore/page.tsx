@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   title: "Explore — Nigerian artists, drops, tickets & live shows | Preem",
   description:
     "Discover Nigerian artists selling early access to unreleased music, tickets to live shows, and merch — direct to fans in naira on Preem.",
+  alternates: { canonical: "/explore" },
 };
 
 export default async function ExplorePage() {
