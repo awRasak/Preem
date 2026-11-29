@@ -35,15 +35,23 @@ export function AudioChangeRequestRow({
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState<"approved" | "rejected" | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function review(status: "approved" | "rejected") {
+    if (!window.confirm(`${status === "approved" ? "Approve" : "Reject"} this audio change?`)) return;
     setLoading(status);
-    await fetch(`/api/admin/track-change-requests/${id}`, {
+    setError(null);
+    const res = await fetch(`/api/admin/track-change-requests/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
     setLoading(null);
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      setError(body?.error ?? "Could not review.");
+      return;
+    }
     router.refresh();
   }
 
@@ -52,6 +60,7 @@ export function AudioChangeRequestRow({
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
         <div className="text-sm font-bold">
           {artistName} <span className="font-normal text-muted">· {dropTitle}</span>
+      {error && <div className="mt-1 text-xs text-[#ff6b6b]">{error}</div>}
         </div>
         <div className="text-[11px] text-muted">
           Audio ·{" "}
