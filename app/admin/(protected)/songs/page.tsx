@@ -1,22 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { Button } from "@/components/Button";
 import { SongsTable, type AdminSong } from "../../SongsTable";
 
 export const revalidate = 0;
 
-export default async function AdminSongsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ filter?: string }>;
-}) {
-  const { filter: rawFilter } = await searchParams;
-  const filter = ["all", "streaming", "processing", "failed"].includes(rawFilter ?? "")
-    ? rawFilter!
-    : "all";
-
+export default async function AdminSongsPage() {
   const supabase = await createClient();
+  // distribution_jobs is RLS-locked to the owner artist, so the admin
+  // client (service role) is required to read jobs across all artists.
+  const admin = createAdminClient();
 
-  const [{ data: drops }, { data: successPurchases }, { data: allTracks }, { data: jobs }] = await Promise.all([
+  const [{ data: drops }, { data: successPurchases }, { data: allTracks }, { data: jobs }, { data: unlocks }] = await Promise.all([
     supabase
       .from("drops")
       .select("id, title, artist_id, release_type, status, min_price_kobo, created_at, artists!drops_artist_id_fkey(stage_name)")
@@ -28,10 +23,11 @@ export default async function AdminSongsPage({
       .select("id, drop_id, track_number, title")
       .order("track_number", { ascending: true })
       .limit(5000),
-    supabase
+    admin
       .from("distribution_jobs")
       .select("drop_id, status, street_date, submitted_at, live_at, rejection_reason, last_error")
       .limit(5000),
+    admin.from("distribution_unlocks").select("drop_id, status").eq("status", "paid").limit(5000),
   ]);
 
   const salesCountByDrop = new Map<string, number>();
@@ -58,6 +54,8 @@ export default async function AdminSongsPage({
     });
   }
 
+  const paidUnlockDrops = new Set((unlocks ?? []).map((u) => u.drop_id));
+
   const songs: AdminSong[] = (drops ?? []).map((d) => {
     const artist = d.artists as unknown as
       | { stage_name: string }
@@ -75,20 +73,12 @@ export default async function AdminSongsPage({
       salesCount: salesCountByDrop.get(d.id) ?? 0,
       createdAt: d.created_at,
       tracks: tracksByDrop.get(d.id) ?? [],
-      distributionStatus: jobByDrop.get(d.id)?.status ?? null,
+      distributionStatus: jobByDrop.get(d.id)?.status ?? (paidUnlockDrops.has(d.id) ? "paid" : null),
       distributionStreetDate: jobByDrop.get(d.id)?.streetDate ?? null,
     };
   });
 
 
-  const filteredSongs =
-    filter === "all"
-      ? songs
-      : filter === "streaming"
-        ? songs.filter((s) => s.distributionStatus === "live")
-        : filter === "processing"
-          ? songs.filter((s) => ["submitted", "scheduled"].includes(s.distributionStatus ?? ""))
-          : songs.filter((s) => ["rejected", "failed"].includes(s.distributionStatus ?? ""));
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8">
@@ -98,27 +88,7 @@ export default async function AdminSongsPage({
           + New drop
         </Button>
       </div>
-      <div className="mb-5 flex gap-2 border-b border-line">
-        {[
-          { id: "all", label: "All" },
-          { id: "streaming", label: "On streaming" },
-          { id: "processing", label: "Processing" },
-          { id: "failed", label: "Failed / Needs fixes" },
-        ].map((t) => (
-          <a
-            key={t.id}
-            href={t.id === "all" ? "/admin/songs" : `/admin/songs?filter=${t.id}`}
-            className={`border-b-2 px-3 py-2 text-xs font-bold transition-colors ${
-              filter === t.id
-                ? "border-accent text-paper"
-                : "border-transparent text-muted hover:text-paper"
-            }`}
-          >
-            {t.label}
-          </a>
-        ))}
-      </div>
-      <SongsTable songs={filteredSongs} />
+      <SongsTable songs={songs} />
     </main>
   );
 }

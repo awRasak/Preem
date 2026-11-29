@@ -11,6 +11,7 @@ import {
   monipayPopupErrorMessage,
 } from "@/lib/monipay";
 import { Button } from "@/components/Button";
+import { PaymentRecovery } from "@/components/PaymentRecovery";
 import { Spinner } from "@/components/Loader";
 import { Field, Input } from "@/components/Field";
 import { useBuyerDetails } from "@/components/useBuyerDetails";
@@ -80,6 +81,7 @@ export function BuyTicketButton({
   } = useBuyerDetails();
   const [error, setError] = useState<string | null>(null);
   const [reference, setReference] = useState("");
+  const [checking, setChecking] = useState(false);
   const [ticketCode, setTicketCode] = useState<string | null>(null);
   const router = useRouter();
   // Synchronous double-submit guard -- see BuyButton's payingRef for why
@@ -121,6 +123,23 @@ export function BuyTicketButton({
           setStep("error");
         }
       });
+  }
+
+  function checkStatus() {
+    if (!reference) return;
+    setChecking(true);
+    fetch(`/api/checkout/verify?reference=${encodeURIComponent(reference)}`)
+      .then((r) => r.json().then((b) => ({ ok: r.ok, body: b })))
+      .then(({ ok, body }) => {
+        if (ok && body.status === "success") {
+          setStep("done");
+          router.refresh();
+        } else {
+          setError("Still confirming — try again in a moment, or contact Preem support with your reference.");
+        }
+      })
+      .catch(() => setError("Could not reach the server. Try again."))
+      .finally(() => setChecking(false));
   }
 
   async function handlePay(e: React.FormEvent) {
@@ -325,16 +344,13 @@ export function BuyTicketButton({
                 </Button>
               </div>
             ) : step === "error" ? (
-              <div className="mx-auto w-full max-w-md text-center">
-                <span className="mb-3 inline-flex">
-                  <Spinner size="md" />
-                </span>
-                <h3 className="mb-2 text-lg font-bold">Confirming…</h3>
-                <p className="mb-4 text-sm text-muted">{error}</p>
-                <Button variant="primary" className="w-full" onClick={() => setStep("closed")}>
-                  Close
-                </Button>
-              </div>
+              <PaymentRecovery
+                error={error}
+                reference={reference}
+                checking={checking}
+                onCheckStatus={checkStatus}
+                onClose={() => setStep("closed")}
+              />
             ) : (
               <form onSubmit={handlePay} className="sm:grid sm:grid-cols-2 sm:gap-x-8">
                 <div>

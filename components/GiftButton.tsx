@@ -12,6 +12,7 @@ import {
 } from "@/lib/monipay";
 import { Field, Input } from "@/components/Field";
 import { Button } from "@/components/Button";
+import { PaymentRecovery } from "@/components/PaymentRecovery";
 import { Spinner } from "@/components/Loader";
 import { GiftIcon } from "@/components/Icons";
 import { formatNaira } from "@/lib/format";
@@ -73,6 +74,8 @@ export function GiftButton({
   const [fanEmail, setFanEmail] = useState("");
   const [needsGuestInfo, setNeedsGuestInfo] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reference, setReference] = useState("");
+  const [checking, setChecking] = useState(false);
   // Synchronous double-submit guard -- see BuyButton's payingRef for why
   // state alone can't close the double-tap race. Released on every path
   // back to the form.
@@ -81,6 +84,22 @@ export function GiftButton({
   const amountNaira = selectedNaira === "custom" ? Number(customNaira) : (selectedNaira ?? 0);
   const amountKobo = Math.round(amountNaira * 100);
   const amountValid = Number.isFinite(amountKobo) && amountKobo >= 10000;
+
+  function checkStatus() {
+    if (!reference) return;
+    setChecking(true);
+    fetch(`/api/gift/verify?reference=${encodeURIComponent(reference)}`)
+      .then((r) => r.json().then((b) => ({ ok: r.ok, body: b })))
+      .then(({ ok, body }) => {
+        if (ok && body.status === "success") {
+          setStep("done");
+        } else {
+          setError("Still confirming — try again in a moment, or contact Preem support with your reference.");
+        }
+      })
+      .catch(() => setError("Could not reach the server. Try again."))
+      .finally(() => setChecking(false));
+  }
 
   async function openPanel() {
     payingRef.current = false;
@@ -175,6 +194,7 @@ export function GiftButton({
           payingRef.current = false;
         },
         onSuccess: (data) => {
+          setReference(body.reference);
           setStep("verifying");
           fetch("/api/checkout/verify-monipay", {
             method: "POST",
@@ -206,6 +226,7 @@ export function GiftButton({
           amountKobo: body.amountKobo,
           reference: body.reference,
           onSuccess: () => {
+            setReference(body.reference);
             setStep("verifying");
             fetch(`/api/gift/verify?reference=${encodeURIComponent(body.reference)}`)
               .then((r) => r.json().then((verifyBody) => ({ ok: r.ok, verifyBody })))
@@ -324,7 +345,15 @@ export function GiftButton({
               >
                 ✕
               </button>
-              {step === "done" ? (
+              {step === "error" ? (
+                <PaymentRecovery
+                  error={error}
+                  reference={reference}
+                  checking={checking}
+                  onCheckStatus={checkStatus}
+                  onClose={() => setStep("closed")}
+                />
+              ) : step === "done" ? (
                 <div className="mx-auto w-full max-w-xs text-center">
                   <h3 className="mb-2 text-lg font-bold">Sent!</h3>
                   <p className="mb-4 text-sm text-muted">

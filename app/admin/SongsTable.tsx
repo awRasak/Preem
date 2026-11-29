@@ -30,6 +30,7 @@ function DistributionBadge({ status, streetDate }: { status: string | null; stre
   }
   const cfg: Record<string, { label: string; className: string }> = {
     live: { label: "Live", className: "bg-[#34d399]/12 text-[#7ee7bd]" },
+    paid: { label: "Sent to stores", className: "bg-[#8ab4f8]/12 text-[#8ab4f8]" },
     submitted: { label: "In review", className: "bg-[#ffd166]/12 text-[#ffd166]" },
     scheduled: { label: "Processing", className: "bg-[#ffd166]/12 text-[#ffd166]" },
     rejected: { label: "Needs fixes", className: "bg-[#ff6b6b]/12 text-[#ff6b6b]" },
@@ -52,18 +53,25 @@ export function SongsTable({ songs }: { songs: AdminSong[] }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "streaming" | "processing" | "failed">("all");
 
   const filtered = useMemo(() => {
+    let list = songs;
+    if (filter === "streaming") list = list.filter((s) => s.distributionStatus === "live");
+    else if (filter === "processing")
+      list = list.filter((s) => ["submitted", "scheduled", "paid"].includes(s.distributionStatus ?? ""));
+    else if (filter === "failed")
+      list = list.filter((s) => ["rejected", "failed"].includes(s.distributionStatus ?? ""));
     const q = query.trim().toLowerCase();
-    if (!q) return songs;
-    return songs.filter(
+    if (!q) return list;
+    return list.filter(
       (s) =>
         s.title.toLowerCase().includes(q) ||
         s.artistName.toLowerCase().includes(q) ||
         s.status.toLowerCase().includes(q) ||
         s.releaseType.toLowerCase().includes(q),
     );
-  }, [songs, query]);
+  }, [songs, query, filter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const page_ = Math.min(page, totalPages);
@@ -74,8 +82,31 @@ export function SongsTable({ songs }: { songs: AdminSong[] }) {
     setPage(1);
   }
 
+  const tabs = [
+    { id: "all" as const, label: "All" },
+    { id: "streaming" as const, label: "On streaming" },
+    { id: "processing" as const, label: "Processing" },
+    { id: "failed" as const, label: "Failed / Needs fixes" },
+  ];
+
   return (
     <div>
+      <div className="mb-4 flex gap-2 border-b border-line">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => { setFilter(t.id); setPage(1); }}
+            className={`border-b-2 px-3 py-2 text-xs font-bold transition-colors ${
+              filter === t.id
+                ? "border-accent text-paper"
+                : "border-transparent text-muted hover:text-paper"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
       <input
         type="text"
         value={query}

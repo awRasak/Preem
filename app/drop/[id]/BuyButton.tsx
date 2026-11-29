@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { launchPayment } from "@/lib/payment-popup";
 import Image from "next/image";
 import { Button } from "@/components/Button";
+import { PaymentRecovery } from "@/components/PaymentRecovery";
 import { Spinner } from "@/components/Loader";
 import { Badge } from "@/components/Badge";
 import { Field, Input } from "@/components/Field";
@@ -102,6 +103,7 @@ export function BuyButton({
   } = useBuyerDetails();
   const [error, setError] = useState<string | null>(null);
   const [reference, setReference] = useState("");
+  const [checking, setChecking] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [otpError, setOtpError] = useState<string | null>(null);
   const [otpSubmitting, setOtpSubmitting] = useState(false);
@@ -186,6 +188,22 @@ export function BuyButton({
           setStep("error");
         }
       });
+  }
+
+  function checkStatus() {
+    if (!reference) return;
+    setChecking(true);
+    fetch(`/api/checkout/verify?reference=${encodeURIComponent(reference)}`)
+      .then((r) => r.json().then((b) => ({ ok: r.ok, body: b })))
+      .then(({ ok, body }) => {
+        if (ok && body.status === "success") {
+          confirmUnlocked();
+        } else {
+          setError("Still confirming — try again in a moment, or contact Preem support with your reference.");
+        }
+      })
+      .catch(() => setError("Could not reach the server. Try again."))
+      .finally(() => setChecking(false));
   }
 
   // The purchase is confirmed: flip the page underneath to owned state
@@ -367,6 +385,14 @@ export function BuyButton({
                 </div>
               </form>
               </div>
+            ) : step === "error" ? (
+              <PaymentRecovery
+                error={error}
+                reference={reference}
+                checking={checking}
+                onCheckStatus={checkStatus}
+                onClose={() => setStep("closed")}
+              />
             ) : step === "done" ? (
               <div className="mx-auto w-full max-w-xs text-center">
                 <h3 className="mb-2 text-lg font-bold">You&apos;re in!</h3>
