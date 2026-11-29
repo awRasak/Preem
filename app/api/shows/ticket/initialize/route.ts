@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient as createServerClient } from "@/lib/supabase/server";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { parseBody } from "@/lib/http";
 import { clientIp, rateLimitCheck, tooManyRequests } from "@/lib/rate-limit";
@@ -147,6 +148,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Amount is below the ticket price." }, { status: 400 });
     }
     return NextResponse.json({ error: "Could not start checkout." }, { status: 500 });
+  }
+
+  const ssr = await createServerClient();
+  const { data: { user: sessionUser } } = await ssr.auth.getUser();
+  if (sessionUser?.id && row.ticket_id) {
+    await supabase
+      .from("show_tickets")
+      .update({ fan_user_id: sessionUser.id })
+      .eq("id", row.ticket_id)
+      .is("fan_user_id", null);
   }
 
   const ticketAmount = row.ticket_amount_kobo ?? show.ticket_price_kobo;

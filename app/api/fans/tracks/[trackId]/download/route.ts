@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getFanIdentity } from "@/lib/fan-identity";
+import { purchaseMatchesIdentity } from "@/lib/fan-ownership";
 
 const SIGNED_URL_EXPIRY_SECONDS = 300;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,34 +36,16 @@ export async function GET(
   // Signed-in fans match by linked account OR verified session email, so
   // guest checkouts that skipped OTP linking stay downloadable.
   const trackFilter = `track_id.eq.${trackId},track_id.is.null`;
-  let count = 0;
-  if (identity.kind === "user") {
-    const base = () =>
-      admin
-        .from("purchases")
-        .select("id", { count: "exact", head: true })
-        .eq("drop_id", data.drop_id)
-        .eq("status", "success")
-        .or(trackFilter);
-    const [{ count: byUser }, { count: byEmail }] = await Promise.all([
-      base().eq("fan_user_id", identity.userId),
-      identity.email
-        ? base().ilike("fan_email", identity.email)
-        : Promise.resolve({ count: 0 }),
-    ]);
-    count = (byUser ?? 0) + (byEmail ?? 0);
-  } else {
-    const { count: byPhone } = await admin
-      .from("purchases")
-      .select("id", { count: "exact", head: true })
-      .eq("drop_id", data.drop_id)
-      .eq("status", "success")
-      .or(trackFilter)
-      .eq("fan_phone", identity.session.phone)
-      .ilike("fan_email", identity.session.email);
-    count = byPhone ?? 0;
-  }
-  if (!count) {
+  const { data: candidates } = await admin
+    .from("purchases")
+    .select("fan_user_id, fan_email, fan_phone")
+    .eq("drop_id", data.drop_id)
+    .eq("status", "success")
+    .or(trackFilter);
+  const owns = (candidates ?? []).some((c) =>
+    purchaseMatchesIdentity(c, identity),
+  );
+  if (!owns) {
     return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   }
 

@@ -27,6 +27,18 @@ export async function PATCH(
 
   const admin = createAdminClient();
 
+  // Only approved artists on Preem can send shout-outs. The artist_id column
+  // is only ever populated from artists.id, but re-checking the role keeps a
+  // stray session from acting even if a gift row were ever mis-attributed.
+  const { data: artistRow } = await admin
+    .from("artists")
+    .select("id, approval_status")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (!artistRow || artistRow.approval_status !== "approved") {
+    return NextResponse.json({ error: "Not authorized" }, { status: 403 });
+  }
+
   // Ownership check happens against the artist_id column directly (not via
   // RLS, since this route uses the admin client) -- only the gift's own
   // artist can send a shout-out for it.

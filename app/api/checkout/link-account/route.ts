@@ -24,16 +24,42 @@ export async function POST(req: Request) {
   }
 
   const admin = createAdminClient();
-  const { data: updated, error } = await admin
-    .from("purchases")
-    .update({ fan_user_id: user.id })
-    .eq("paystack_ref", parsed.data.reference)
-    .eq("fan_email", user.email)
-    .eq("status", "success")
-    .select("id")
-    .maybeSingle();
+  const reference = parsed.data.reference;
 
-  if (error || !updated) {
+  // Link every product type that might be attached to this reference.
+  // Purchases are the only one that previously participated in linking;
+  // tickets and merch now share the same fan_user_id column so a signed-in
+  // fan sees them under their account instead of by email alone.
+  const [purchaseRes, ticketRes, merchRes] = await Promise.all([
+    admin
+      .from("purchases")
+      .update({ fan_user_id: user.id })
+      .eq("paystack_ref", reference)
+      .eq("fan_email", user.email)
+      .eq("status", "success")
+      .select("id"),
+    admin
+      .from("show_tickets")
+      .update({ fan_user_id: user.id })
+      .eq("paystack_ref", reference)
+      .eq("fan_email", user.email)
+      .eq("status", "success")
+      .select("id"),
+    admin
+      .from("merch_orders")
+      .update({ fan_user_id: user.id })
+      .eq("paystack_ref", reference)
+      .eq("fan_email", user.email)
+      .eq("status", "success")
+      .select("id"),
+  ]);
+
+  const linked =
+    (purchaseRes.data?.length ?? 0) +
+    (ticketRes.data?.length ?? 0) +
+    (merchRes.data?.length ?? 0);
+
+  if (linked === 0) {
     return NextResponse.json({ error: "Could not link purchase" }, { status: 404 });
   }
 

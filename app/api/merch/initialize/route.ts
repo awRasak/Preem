@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient as createServerClient } from "@/lib/supabase/server";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { parseBody } from "@/lib/http";
 import { clientIp, rateLimitCheck, tooManyRequests } from "@/lib/rate-limit";
@@ -115,6 +116,9 @@ export async function POST(req: Request) {
 
   const reference = `preem_mrch_${crypto.randomUUID()}`;
 
+  const ssr = await createServerClient();
+  const { data: { user: sessionUser } } = await ssr.auth.getUser();
+
   const { error: insertError } = await supabase.from("merch_orders").insert({
     item_id: itemId,
     fan_name: fanName,
@@ -130,6 +134,7 @@ export async function POST(req: Request) {
     paystack_ref: reference,
     status: "pending",
     gateway,
+    fan_user_id: sessionUser?.id ?? null,
   });
 
   if (insertError) {

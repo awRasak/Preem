@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createServerClient } from "@/lib/supabase/server";
-import { PHONE_SESSION_COOKIE, verifyPhoneSessionCookieValue } from "@/lib/phone-session";
+import { getFanIdentity } from "@/lib/fan-identity";
+import { purchaseMatchesIdentity } from "@/lib/fan-ownership";
 
 const SIGNED_URL_EXPIRY_SECONDS = 300;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -60,68 +60,48 @@ export async function GET(
 
   let authorized = false;
 
-  const cookieStore = await cookies();
-  const session = verifyPhoneSessionCookieValue(
-    cookieStore.get(PHONE_SESSION_COOKIE)?.value,
-  );
+  const identity = await getFanIdentity();
 
-  if (session) {
+  if (identity?.kind === "phone") {
     // Access rule: a success purchase on this drop with track_id = this
     // track OR track_id IS NULL (bought the whole release) unlocks it.
-    // Both halves of the checkout identity (phone + email) must match --
-    // the cookie is only issued after proving both anyway.
-    const { count } = await admin
+    const { data: candidates } = await admin
       .from("purchases")
-      .select("id", { count: "exact", head: true })
+      .select("fan_user_id, fan_email, fan_phone")
       .eq("drop_id", track.drop_id)
-      .eq("fan_phone", session.phone)
-      .ilike("fan_email", session.email)
       .eq("status", "success")
       .or(`track_id.eq.${resolvedTrackId},track_id.is.null`);
-    if ((count ?? 0) > 0) authorized = true;
+    if ((candidates ?? []).some((c) => purchaseMatchesIdentity(c, identity))) {
+      authorized = true;
+    }
   }
 
-  if (!authorized) {
-    const supabase = await createServerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      if (user.id === artistId) {
+  if (!authorized && identity?.kind === "user") {
+    if (identity.userId === artistId) {
+      authorized = true;
+    } else {
+      const supabase = await createServerClient();
+      const { data: roleRow } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", identity.userId)
+        .maybeSingle();
+      if (roleRow?.role === "admin") {
         authorized = true;
       } else {
-        const { data: roleRow } = await supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", user.id)
-          .maybeSingle();
-        if (roleRow?.role === "admin") {
+        // Signed-in fan: purchases linked to their account, or matching
+        // their verified session email. Without this branch, guest
+        // purchases that skipped OTP linking (fan_user_id empty) -- and
+        // any fan without the phone cookie in this browser -- get 403 on
+        // songs they paid for.
+        const { data: candidates } = await admin
+          .from("purchases")
+          .select("fan_user_id, fan_email, fan_phone")
+          .eq("drop_id", track.drop_id)
+          .eq("status", "success")
+          .or(`track_id.eq.${resolvedTrackId},track_id.is.null`);
+        if ((candidates ?? []).some((c) => purchaseMatchesIdentity(c, identity))) {
           authorized = true;
-        } else {
-          // Signed-in fan: purchases linked to their account, or matching
-          // their verified session email. Without this branch, guest
-          // purchases that skipped OTP linking (fan_user_id empty) -- and
-          // any fan without the phone cookie in this browser -- get 403 on
-          // songs they paid for.
-          const base = admin
-            .from("purchases")
-            .select("id", { count: "exact", head: true })
-            .eq("drop_id", track.drop_id)
-            .eq("status", "success")
-            .or(`track_id.eq.${resolvedTrackId},track_id.is.null`);
-          const [{ count: byUser }, { count: byEmail }] = await Promise.all([
-            base.eq("fan_user_id", user.id),
-            user.email
-              ? admin
-                  .from("purchases")
-                  .select("id", { count: "exact", head: true })
-                  .eq("drop_id", track.drop_id)
-                  .eq("status", "success")
-                  .or(`track_id.eq.${resolvedTrackId},track_id.is.null`)
-                  .ilike("fan_email", user.email)
-              : Promise.resolve({ count: 0 }),
-          ]);
-          if ((byUser ?? 0) + (byEmail ?? 0) > 0) authorized = true;
         }
       }
     }

@@ -113,8 +113,8 @@ export default async function MyDropsPage({
         {fan ? (
           <>
             <MyDropsLibrary userId={fan.id} userEmail={fan.email ?? undefined} sortMode={sortMode} continueSection />
-            <ShowTicketsSection userEmail={fan.email ?? undefined} />
-            <MerchOrdersSection userEmail={fan.email ?? undefined} />
+            <ShowTicketsSection userId={fan.id} userEmail={fan.email ?? undefined} />
+            <MerchOrdersSection userId={fan.id} userEmail={fan.email ?? undefined} />
           </>
         ) : !phoneSession ? (
           <PhoneLookupForm />
@@ -512,30 +512,43 @@ async function MyDropsLibrary({
 // auth fans by account email, phone sessions by both identity halves.
 // Fulfillment is Preem ops; returns are manual via support either way.
 async function MerchOrdersSection({
+  userId,
   userEmail,
   phone,
   email,
 }: {
+  userId?: string;
   userEmail?: string;
   phone?: string;
   email?: string | null;
 }) {
   const admin = createAdminClient();
-  let query = admin
-    .from("merch_orders")
-    .select("id, quantity, amount_kobo, status, fulfillment, created_at, merch_items(title)")
-    .in("status", ["success", "pending"])
-    .order("created_at", { ascending: false })
-    .limit(20);
+  const base = () =>
+    admin
+      .from("merch_orders")
+      .select("id, quantity, amount_kobo, status, fulfillment, created_at, merch_items(title)")
+      .in("status", ["success", "pending"])
+      .order("created_at", { ascending: false })
+      .limit(20);
+  let rows: unknown[] = [];
   if (phone && email) {
-    query = query.eq("fan_phone", phone).ilike("fan_email", email);
-  } else if (userEmail) {
-    query = query.ilike("fan_email", userEmail);
+    const { data } = await base().eq("fan_phone", phone).ilike("fan_email", email);
+    rows = data ?? [];
+  } else if (userId || userEmail) {
+    const qs = [];
+    if (userId) qs.push(base().eq("fan_user_id", userId));
+    if (userEmail) qs.push(base().ilike("fan_email", userEmail));
+    const res = await Promise.all(qs);
+    const seen = new Set<string>();
+    rows = res.flatMap((r) => r.data ?? []).filter((o: any) => {
+      if (seen.has(o.id)) return false;
+      seen.add(o.id);
+      return true;
+    });
   } else {
     return null;
   }
-  const { data } = await query;
-  const orders = (data ?? []) as unknown as {
+  const orders = rows as unknown as {
     id: string;
     quantity: number;
     amount_kobo: number;
@@ -582,34 +595,46 @@ async function MerchOrdersSection({
 }
 
 async function ShowTicketsSection({
+  userId,
   userEmail,
   phone,
   email,
 }: {
+  userId?: string;
   userEmail?: string;
   phone?: string;
   email?: string | null;
 }) {
   const admin = createAdminClient();
-  let query = admin
-    .from("show_tickets")
-    .select(
-      "id, amount_kobo, status, paystack_ref, created_at, purchased_at, shows(id, slug, title, venue, city, start_at, cover_art_path, status)",
-    )
-    .eq("status", "success")
-    .order("created_at", { ascending: false })
-    .limit(20);
-
+  const base = () =>
+    admin
+      .from("show_tickets")
+      .select(
+        "id, amount_kobo, status, paystack_ref, created_at, purchased_at, shows(id, slug, title, venue, city, start_at, cover_art_path, status)",
+      )
+      .eq("status", "success")
+      .order("created_at", { ascending: false })
+      .limit(20);
+  let rows: unknown[] = [];
   if (phone && email) {
-    query = query.eq("fan_phone", phone).ilike("fan_email", email);
-  } else if (userEmail) {
-    query = query.ilike("fan_email", userEmail);
+    const { data } = await base().eq("fan_phone", phone).ilike("fan_email", email);
+    rows = data ?? [];
+  } else if (userId || userEmail) {
+    const qs = [];
+    if (userId) qs.push(base().eq("fan_user_id", userId));
+    if (userEmail) qs.push(base().ilike("fan_email", userEmail));
+    const res = await Promise.all(qs);
+    const seen = new Set<string>();
+    rows = res.flatMap((r) => r.data ?? []).filter((o: any) => {
+      if (seen.has(o.id)) return false;
+      seen.add(o.id);
+      return true;
+    });
   } else {
     return null;
   }
 
-  const { data } = await query;
-  const tickets = (data ?? []) as unknown as {
+  const tickets = rows as unknown as {
     id: string;
     amount_kobo: number;
     status: string;
