@@ -25,11 +25,18 @@ export function SupportRequestRow({
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function resolve() {
     setLoading(true);
-    await fetch(`/api/admin/support/${id}`, { method: "PATCH" });
+    setError(null);
+    const res = await fetch(`/api/admin/support/${id}`, { method: "PATCH" });
     setLoading(false);
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      setError(body?.error ?? "Could not resolve.");
+      return;
+    }
     router.refresh();
   }
 

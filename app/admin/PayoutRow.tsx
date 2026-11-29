@@ -22,6 +22,7 @@ export function PayoutRow({
   const [error, setError] = useState<string | null>(null);
 
   async function trigger() {
+    if (!window.confirm(`Trigger payout of ${formatNaira(balanceKobo)} to ${stageName}? This moves real money.`)) return;
     setLoading(true);
     setError(null);
     const res = await fetch("/api/admin/payouts/trigger", {
