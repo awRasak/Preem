@@ -26,6 +26,21 @@ export async function POST(req: Request) {
   const phone = normalizePhone(parsed.data.phone);
 
   const admin = createAdminClient();
+
+  // If a drop is referenced, it must exist and be published -- otherwise
+  // the report is meaningless and we'd store a dangling foreign key.
+  if (dropId) {
+    const { data: drop } = await admin
+      .from("drops")
+      .select("id")
+      .eq("id", dropId)
+      .eq("status", "published")
+      .maybeSingle();
+    if (!drop) {
+      return NextResponse.json({ error: "Drop not found." }, { status: 404 });
+    }
+  }
+
   const { error } = await admin.from("support_requests").insert({
     fan_phone: phone,
     fan_email: email || null,

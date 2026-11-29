@@ -18,9 +18,35 @@ export type AdminSong = {
   salesCount: number;
   createdAt: string;
   tracks: { id: string; number: number; title: string }[];
+  distributionStatus?: string | null;
+  distributionStreetDate?: string | null;
 };
 
 const PAGE_SIZE = 20;
+
+function DistributionBadge({ status, streetDate }: { status: string | null; streetDate: string | null }) {
+  if (!status || status === "not_submitted") {
+    return <span className="text-[11px] text-muted">—</span>;
+  }
+  const cfg: Record<string, { label: string; className: string }> = {
+    live: { label: "Live", className: "bg-[#34d399]/12 text-[#7ee7bd]" },
+    submitted: { label: "In review", className: "bg-[#ffd166]/12 text-[#ffd166]" },
+    scheduled: { label: "Processing", className: "bg-[#ffd166]/12 text-[#ffd166]" },
+    rejected: { label: "Needs fixes", className: "bg-[#ff6b6b]/12 text-[#ff6b6b]" },
+    failed: { label: "Failed", className: "bg-[#ff6b6b]/12 text-[#ff6b6b]" },
+  };
+  const c = cfg[status] ?? { label: status, className: "bg-surface-2 text-muted" };
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className={`inline-flex w-fit rounded-full px-2 py-0.5 text-[10px] font-bold ${c.className}`}>
+        {c.label}
+      </span>
+      {streetDate && status === "live" && (
+        <span className="text-[10px] text-muted">{streetDate}</span>
+      )}
+    </div>
+  );
+}
 
 export function SongsTable({ songs }: { songs: AdminSong[] }) {
   const [query, setQuery] = useState("");
@@ -69,6 +95,7 @@ export function SongsTable({ songs }: { songs: AdminSong[] }) {
               <th className="pb-2 pr-4 font-bold">Status</th>
               <th className="pb-2 pr-4 font-bold">Price</th>
               <th className="pb-2 pr-4 font-bold">Sales</th>
+              <th className="pb-2 pr-4 font-bold">Streaming</th>
               <th className="pb-2 font-bold">Manage</th>
             </tr>
           </thead>
@@ -119,6 +146,9 @@ export function SongsTable({ songs }: { songs: AdminSong[] }) {
                 </td>
                 <td className="py-2.5 pr-4 font-mono">{formatNaira(s.minPriceKobo)}</td>
                 <td className="py-2.5 pr-4 font-mono">{s.salesCount}</td>
+                <td className="py-2.5 pr-4">
+                  <DistributionBadge status={s.distributionStatus ?? null} streetDate={s.distributionStreetDate ?? null} />
+                </td>
                 <td className="py-2.5">
                   <Link
                     href={`/admin/songs/${s.id}`}

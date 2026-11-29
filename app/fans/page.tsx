@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { SignOutButton } from "@/components/SignOutButton";
 import { DropCard } from "@/components/DropCard";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { purchaseMatchesIdentity } from "@/lib/fan-ownership";
 import { createClient } from "@/lib/supabase/server";
 import { PHONE_SESSION_COOKIE, verifyPhoneSessionCookieValue } from "@/lib/phone-session";
 import { PhoneLookupForm } from "./PhoneLookupForm";
@@ -216,7 +217,7 @@ async function MyDropsLibrary({
   const baseSelect = () =>
     admin
       .from("purchases")
-      .select("id, drop_id, track_id, purchased_at, amount_kobo")
+      .select("id, drop_id, track_id, purchased_at, amount_kobo, fan_user_id, fan_email, fan_phone")
       .eq("status", "success")
       .order("purchased_at", { ascending: false });
 
@@ -231,6 +232,9 @@ async function MyDropsLibrary({
     track_id: string | null;
     purchased_at: string | null;
     amount_kobo: number;
+    fan_user_id: string | null;
+    fan_email: string | null;
+    fan_phone: string | null;
   };
   let purchases: PurchaseRow[] | null = null;
   if (userId) {
@@ -243,6 +247,11 @@ async function MyDropsLibrary({
     const seen = new Set<string>();
     purchases = [...(byUser.data ?? []), ...(byEmail.data ?? [])].filter(
       (p) => !seen.has(p.id) && (seen.add(p.id), true),
+    ).filter((p) =>
+      purchaseMatchesIdentity(
+        { fan_user_id: p.fan_user_id, fan_email: p.fan_email, fan_phone: p.fan_phone },
+        { kind: "user", userId: userId!, email: userEmail ?? null },
+      ),
     ) as PurchaseRow[];
   } else {
     // Phone sessions are scoped to both checkout identity halves.
@@ -548,6 +557,20 @@ async function MerchOrdersSection({
   } else {
     return null;
   }
+  const merchIdentity =
+    phone && email
+      ? { kind: "phone" as const, session: { phone, email: email! } }
+      : userId || userEmail
+        ? { kind: "user" as const, userId: userId!, email: userEmail ?? null }
+        : null;
+  if (merchIdentity) {
+    rows = rows.filter((o: any) =>
+      purchaseMatchesIdentity(
+        { fan_user_id: o.fan_user_id ?? null, fan_email: o.fan_email ?? null, fan_phone: o.fan_phone ?? null },
+        merchIdentity,
+      ),
+    );
+  }
   const orders = rows as unknown as {
     id: string;
     quantity: number;
@@ -610,7 +633,7 @@ async function ShowTicketsSection({
     admin
       .from("show_tickets")
       .select(
-        "id, amount_kobo, status, paystack_ref, created_at, purchased_at, shows(id, slug, title, venue, city, start_at, cover_art_path, status)",
+        "id, amount_kobo, status, paystack_ref, created_at, purchased_at, fan_user_id, fan_email, fan_phone, shows(id, slug, title, venue, city, start_at, cover_art_path, status)",
       )
       .eq("status", "success")
       .order("created_at", { ascending: false })
@@ -634,6 +657,20 @@ async function ShowTicketsSection({
     return null;
   }
 
+  const ticketIdentity =
+    phone && email
+      ? { kind: "phone" as const, session: { phone, email: email! } }
+      : userId || userEmail
+        ? { kind: "user" as const, userId: userId!, email: userEmail ?? null }
+        : null;
+  if (ticketIdentity) {
+    rows = rows.filter((o: any) =>
+      purchaseMatchesIdentity(
+        { fan_user_id: o.fan_user_id ?? null, fan_email: o.fan_email ?? null, fan_phone: o.fan_phone ?? null },
+        ticketIdentity,
+      ),
+    );
+  }
   const tickets = rows as unknown as {
     id: string;
     amount_kobo: number;
