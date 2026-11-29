@@ -25,6 +25,7 @@ export function ArtistsTable({ artists }: { artists: AdminArtist[] }) {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
   const [emailOpen, setEmailOpen] = useState(false);
   const [emailSubject, setEmailSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
@@ -79,7 +80,11 @@ export function ArtistsTable({ artists }: { artists: AdminArtist[] }) {
       });
       if (res.ok) {
         setSelected(new Set());
+        setBulkError(null);
         router.refresh();
+      } else {
+        const body = await res.json().catch(() => null);
+        setBulkError(body?.error ?? "Could not update artists.");
       }
     } finally {
       setBulkBusy(false);
@@ -129,7 +134,7 @@ export function ArtistsTable({ artists }: { artists: AdminArtist[] }) {
       </div>
 
       {selected.size > 0 && (
-        <div className="mb-4 flex items-center gap-3 rounded-lg border border-line bg-surface-2 px-3 py-2">
+        <div className="mb-4 flex flex-col gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2">
           <span className="text-sm font-medium">{selected.size} selected</span>
           <Button
             variant="primary"
@@ -154,6 +159,7 @@ export function ArtistsTable({ artists }: { artists: AdminArtist[] }) {
           >
             Clear
           </button>
+          {bulkError && <p className="text-xs text-[#ff6b6b]">{bulkError}</p>}
         </div>
       )}
 

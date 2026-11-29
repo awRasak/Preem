@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/Button";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { Spinner } from "@/components/Loader";
 
 export function ConfirmDialog({
@@ -25,7 +26,7 @@ export function ConfirmDialog({
   loading?: boolean;
   tone?: "danger" | "primary";
 }) {
-  const cardRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useDialogA11y({ open, onClose: onCancel });
 
   useEffect(() => {
     if (!open) return;
@@ -47,11 +48,11 @@ export function ConfirmDialog({
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       onMouseDown={(e) => {
-        if (!cardRef.current?.contains(e.target as Node)) onCancel();
+        if (!dialogRef.current?.contains(e.target as Node)) onCancel();
       }}
     >
       <div
-        ref={cardRef}
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
