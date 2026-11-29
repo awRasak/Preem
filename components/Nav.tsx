@@ -3,7 +3,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Menu, X } from "lucide-react";
-import { Children, useEffect, useState, type ReactNode } from "react";
+import { Children, useEffect, useRef, useState, type ReactNode } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 
 export type NavRole = "artist" | "admin" | "fan";
 
@@ -29,6 +30,7 @@ export function Nav({
   searchable?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const navDialogRef = useDialogA11y({ open, onClose: () => setOpen(false) });
 
   // Below lg, the menu becomes a right-side drawer over the page content --
   // lock body scroll while it's open so the page underneath doesn't scroll
@@ -174,6 +176,7 @@ export function Nav({
               open ? "translate-x-0" : "translate-x-full"
             }`}
             onClick={() => setOpen(false)}
+            ref={navDialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Menu"

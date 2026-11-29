@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -66,6 +67,7 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [moreOpen, setMoreOpen] = useState(false);
+  const moreDialogRef = useDialogA11y({ open: moreOpen, onClose: () => setMoreOpen(false) });
   const [searchQuery, setSearchQuery] = useState("");
 
   function handleSearch(e: React.FormEvent) {
@@ -234,7 +236,7 @@ export function AdminShell({
       </nav>
 
       {moreOpen && (
-        <div className="fixed inset-0 z-50 sm:hidden" role="dialog" aria-modal="true" aria-label="More sections">
+        <div ref={moreDialogRef} className="fixed inset-0 z-50 sm:hidden" role="dialog" aria-modal="true" aria-label="More sections">
           <div
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setMoreOpen(false)}
