@@ -1,43 +1,46 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { artworkFallback } from "@/lib/placeholder";
-import type { Drop } from "@/lib/types";
+import { Avatar } from "./Avatar";
 
 const MIN_ITEMS = 15;
 
-type Item = { drop: Drop; key: string };
+type ArtistItem = { id: string; stage_name: string; avatar_url: string | null };
+type Item = { artist: ArtistItem; key: string };
 
 function Track({ items }: { items: Item[] }) {
   return (
     <div className="flex w-max flex-shrink-0 items-center gap-3">
-      {items.map(({ drop, key }) => (
+      {items.map(({ artist, key }) => (
         <div
           key={key}
           className="relative h-[200px] w-[170px] flex-shrink-0 sm:h-[240px] sm:w-[210px]"
         >
-          <Image
-            src={drop.artwork_path || artworkFallback(drop.id)}
-            alt={drop.title}
-            fill
-            className="rounded-lg object-cover"
-            sizes="210px"
-          />
+          <div className="absolute inset-0">
+            <Avatar
+              src={artist.avatar_url}
+              seed={artist.id}
+              alt={artist.stage_name}
+              fluid
+            />
+          </div>
         </div>
       ))}
     </div>
   );
 }
 
-export function FilmstripGallery({ drops }: { drops: Drop[] }) {
-  if (drops.length === 0) return null;
+export function FilmstripGallery({ artists }: { artists: ArtistItem[] }) {
+  if (artists.length === 0) return null;
 
-  // Cycle the available artwork to always fill the marquee, even when
-  // there are only a handful of real drops — the point of this section is
-  // to demonstrate motion, not to be a deduped gallery.
-  const count = Math.max(drops.length, MIN_ITEMS);
+  // Cycle the available artists to always fill the marquee, even when there
+  // are only a handful — the point of this section is motion, not a deduped
+  // gallery.
+  const count = Math.max(artists.length, MIN_ITEMS);
   const items = Array.from({ length: count }, (_, i) => ({
-    drop: drops[i % drops.length],
-    key: `${drops[i % drops.length].id}-${i}`,
+    artist: artists[i % artists.length],
+    key: `${artists[i % artists.length].id}-${i}`,
   }));
 
   return (

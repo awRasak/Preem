@@ -63,7 +63,18 @@ export default async function MarketplacePage() {
   })[]).filter((d) => d.artist?.approval_status === "approved");
 
   const previewDrops = drops.slice(0, 8);
-  const filmstripDrops = drops.slice(0, 10);
+  const filmstripArtists = (() => {
+    const seen = new Set<string>();
+    const out: { id: string; stage_name: string; avatar_url: string | null }[] = [];
+    for (const d of drops) {
+      const a = d.artist;
+      if (!a || seen.has(a.id)) continue;
+      seen.add(a.id);
+      out.push({ id: a.id, stage_name: a.stage_name, avatar_url: a.avatar_url });
+      if (out.length >= 15) break;
+    }
+    return out;
+  })();
 
   // Sold counts need the service role (show_tickets has no anon RLS).
   const showIds = (showsData ?? []).map((s: { id: string }) => s.id);
@@ -126,8 +137,18 @@ export default async function MarketplacePage() {
   const chosenDrops = featuredDrops.length ? featuredDrops : previewDrops;
   const chosenShows = featuredShows.length ? featuredShows : previewShows;
 
+  // One song per artist in the marquee: if an artist has multiple drops,
+  // only their most recent one shows (drops are created_at DESC, so the
+  // first occurrence per artist is the newest).
+  const seenArtists = new Set<string>();
+  const oneDropPerArtist = chosenDrops.filter((d) => {
+    if (!d.artist_id || seenArtists.has(d.artist_id)) return false;
+    seenArtists.add(d.artist_id);
+    return true;
+  });
+
   const marqueeItems = [
-    ...chosenDrops.map((d) => ({ kind: "drop" as const, drop: d })),
+    ...oneDropPerArtist.map((d) => ({ kind: "drop" as const, drop: d })),
     ...chosenShows.map((s) => ({ kind: "show" as const, show: s })),
   ];
 
@@ -431,7 +452,7 @@ export default async function MarketplacePage() {
 
         {/* Filmstrip gallery — full-bleed, touches the actual screen edges */}
         <div className="mt-32">
-          <FilmstripGallery drops={filmstripDrops} />
+          <FilmstripGallery artists={filmstripArtists} />
         </div>
 
         <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
