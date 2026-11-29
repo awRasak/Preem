@@ -1395,3 +1395,20 @@ alter table public.merch_orders
 
 create index if not exists idx_show_tickets_fan_user on public.show_tickets (fan_user_id);
 create index if not exists idx_merch_orders_fan_user on public.merch_orders (fan_user_id);
+
+-- Hide bank/payout identifiers from the anon + authenticated REST surface.
+revoke select (
+  bank_code,
+  account_number,
+  account_name,
+  paystack_recipient_code,
+  monipay_recipient_code
+) on public.artists from public, anon, authenticated;
+
+grant select (
+  bank_code,
+  account_number,
+  account_name,
+  paystack_recipient_code,
+  monipay_recipient_code
+) on public.artists to service_role;

@@ -72,7 +72,7 @@ export default async function AdminPage({
       .select("id, stage_name, profile_link")
       .eq("approval_status", "pending")
       .order("created_at", { ascending: true }),
-    supabase
+    createAdminClient()
       .from("artists")
       .select("id, stage_name, bank_code, account_number, account_name")
       .eq("approval_status", "approved"),

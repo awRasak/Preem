@@ -31,6 +31,12 @@ export default function LoginPage() {
       return;
     }
 
+    // Accounts created before email confirmation have a one-time setup
+    // marker. Finish them here too, in case the confirmation tab was closed.
+    if (data.user.user_metadata?.preem_stage_name) {
+      await fetch("/api/artist/finish-signup", { method: "POST" });
+    }
+
     const { data: roleRow } = await supabase
       .from("user_roles")
       .select("role")

@@ -44,7 +44,7 @@ export default async function ArtistDashboardPage() {
     { data: trackPaths },
     { data: shows },
   ] = await Promise.all([
-    supabase.from("artists").select("*").eq("id", user.id).single(),
+    createAdminClient().from("artists").select("*").eq("id", user.id).single(),
     supabase
       .from("drops")
       .select("*")

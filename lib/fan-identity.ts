@@ -17,9 +17,24 @@ export async function getFanIdentity(): Promise<FanIdentity | null> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  // Email is OTP-verified by Supabase, so access checks may match purchases
-  // on it (covers guest checkouts that skipped OTP linking).
-  if (user) return { kind: "user", userId: user.id, email: user.email ?? null };
+  // A Supabase email is only a fan identity for accounts that are NOT artists.
+  // Artist signup used to create email-confirmed accounts for any address;
+  // trusting that email would let those accounts read guest purchases that
+  // happened to use the same address. Artists can still use their signed
+  // phone session from checkout.
+  if (user) {
+    const { data: roleRow } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    const isArtist = roleRow?.role === "artist";
+    return {
+      kind: "user",
+      userId: user.id,
+      email: isArtist ? null : user.email ?? null,
+    };
+  }
 
   const cookieStore = await cookies();
   const session = verifyPhoneSessionCookieValue(

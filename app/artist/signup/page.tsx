@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -18,6 +18,25 @@ export default function ArtistSignupPage() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
+  const [finishing, setFinishing] = useState(false);
+
+  // Supabase's confirmation link lands back here with a session. Finish the
+  // signup now that email ownership is proven.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("confirmed") !== "1") return;
+    setFinishing(true);
+    fetch("/api/artist/finish-signup", { method: "POST" })
+      .then(async (res) => {
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error ?? "Could not finish signup.");
+        setSubmitted(true);
+        router.push("/artist/dashboard");
+        router.refresh();
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : "Could not finish signup."))
+      .finally(() => setFinishing(false));
+  }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -33,6 +52,12 @@ export default function ArtistSignupPage() {
 
     if (!res.ok) {
       setError(body.error ?? "Something went wrong.");
+      setLoading(false);
+      return;
+    }
+    if (body.needsConfirmation) {
+      setConfirmationEmail(email);
+      setSubmitted(true);
       setLoading(false);
       return;
     }
@@ -63,11 +88,21 @@ export default function ArtistSignupPage() {
         {submitted ? (
           <div>
             <p className="mb-3 text-sm text-muted">
-              Your account is created. Head to sign in to continue.
+              {finishing
+                ? "Confirming your email and setting up your profile…"
+                : confirmationEmail
+                  ? `We sent a confirmation link to ${confirmationEmail}. Open it to finish setting up your artist profile.`
+                  : "Your artist profile is ready."}
             </p>
             <p className="text-xs text-muted">
-              You can start building drops and shows right away.
+              {confirmationEmail
+                ? "Didn't get it? Check your spam folder, then sign in once confirmed."
+                : "You can start building drops right away."}
             </p>
+            {error && <p className="mt-3 text-sm text-[#ff6b6b]">{error}</p>}
+            <Link href="/artist/login" className="mt-4 inline-block text-xs font-bold text-paper underline">
+              Go to sign in
+            </Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit}>

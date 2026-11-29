@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveAccountNumber } from "@/lib/paystack";
 import { parseBody } from "@/lib/http";
 
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const { error } = await supabase
+  const { error } = await createAdminClient()
     .from("artists")
     .update({
       bank_code: bankCode,

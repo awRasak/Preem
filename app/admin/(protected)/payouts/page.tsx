@@ -21,7 +21,7 @@ export default async function AdminPayoutsPage() {
     { data: unpaidTickets },
   ] = await Promise.all([
     getPlatformSettings(supabase),
-    supabase
+    createAdminClient()
       .from("artists")
       .select("id, stage_name, bank_code, account_number, account_name")
       .eq("approval_status", "approved"),

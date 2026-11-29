@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { ArtistShell } from "@/components/ArtistShell";
 import { SignOutButton } from "@/components/SignOutButton";
 import { Tabs } from "@/components/Tabs";
@@ -31,7 +32,7 @@ export default async function ArtistProfilePage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/artist/login");
 
-  const { data: artist } = await supabase
+  const { data: artist } = await createAdminClient()
     .from("artists")
     .select("*")
     .eq("id", user.id)
