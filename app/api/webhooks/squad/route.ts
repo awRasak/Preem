@@ -10,6 +10,7 @@ import { markShowTicketSuccess } from "@/lib/show-tickets";
 import { markGiftSuccess } from "@/lib/gifts";
 import { markMerchOrderSuccess } from "@/lib/merch";
 import { markDistributionUnlockSuccess } from "@/lib/distribution/unlock";
+import { claimGatewayPayment } from "@/lib/payment-dedup";
 
 // POST https://preem.ng/api/webhooks/squad
 // (paste this URL into Squad's dashboard webhook setting).
@@ -68,6 +69,10 @@ export async function POST(req: Request) {
     const paidAmount = typeof tx.amount === "number" ? tx.amount : undefined;
 
     const supabase = createAdminClient();
+    const claimed = await claimGatewayPayment(supabase, "squad", reference, paidAmount);
+    if (!claimed) {
+      return NextResponse.json({ received: true, matched: true, duplicate: true });
+    }
     const [purchase, ticket, gift, merch, unlock] = await Promise.all([
       markPurchaseSuccess(supabase, reference, paidAmount),
       markShowTicketSuccess(supabase, reference, paidAmount),

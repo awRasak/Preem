@@ -26,6 +26,19 @@ export function useDialogA11y({
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
+    // Mark background content inert so screen readers / keyboard users
+    // can't reach it while the dialog is open. Restored on cleanup.
+    const modalContainer = containerRef.current;
+    const inerted: Element[] = [];
+    if (modalContainer) {
+      for (const child of Array.from(document.body.children)) {
+        if (child === modalContainer || child.contains(modalContainer)) continue;
+        if (child.hasAttribute("inert")) continue;
+        child.setAttribute("inert", "");
+        inerted.push(child);
+      }
+    }
+
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape" && !disableEscape) {
         e.preventDefault();
@@ -63,6 +76,7 @@ export function useDialogA11y({
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = originalOverflow;
+      for (const el of inerted) el.removeAttribute("inert");
       previousFocus.current?.focus?.();
     };
   }, [open, onClose, disableEscape]);

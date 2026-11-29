@@ -6,6 +6,7 @@ import { markShowTicketSuccess } from "@/lib/show-tickets";
 import { markGiftSuccess } from "@/lib/gifts";
 import { markMerchOrderSuccess } from "@/lib/merch";
 import { markDistributionUnlockSuccess } from "@/lib/distribution/unlock";
+import { claimGatewayPayment } from "@/lib/payment-dedup";
 
 const FORWARD_URL = process.env.MOTOKA_WEBHOOK_FORWARD_URL;
 const FORWARD_TIMEOUT_MS = 10_000;
@@ -63,6 +64,16 @@ export async function POST(req: Request) {
 
   if (event.event === "charge.success") {
     const supabase = createAdminClient();
+    // Fail closed if the ledger is down: the gateway will retry later.
+    const claimed = await claimGatewayPayment(
+      supabase,
+      "paystack",
+      event.data.reference,
+      typeof event.data?.amount === "number" ? event.data.amount : undefined,
+    );
+    if (!claimed) {
+      return NextResponse.json({ received: true, duplicate: true });
+    }
     // Fail closed if Paystack ever omits the collected amount: the verify
     // callback path re-checks independently, so skipping here is safe.
     const paidAmount =
