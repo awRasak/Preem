@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { Button } from "@/components/Button";
 
 export function ShareDropButton({
@@ -15,6 +16,7 @@ export function ShareDropButton({
   title?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const dialogRef = useDialogA11y({ open, onClose: () => setOpen(false) });
   const [copied, setCopied] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);

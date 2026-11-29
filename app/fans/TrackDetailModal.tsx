@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import Image from "next/image";
 import Link from "next/link";
 import { usePlayer, type PlayerTrack } from "@/lib/player-context";
@@ -41,7 +42,7 @@ export function TrackDetailModal({
   // Full-track modal -- a playing preview of the same id is not "current".
   const isCurrent = track?.trackId === trackId && !track?.preview;
   const isFailed = isCurrent && error;
-  const cardRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useDialogA11y({ open: true, onClose });
   const [downloading, setDownloading] = useState(false);
   const lrcLines = useMemo(() => (lyricsLrc ? parseLrc(lyricsLrc) : []), [lyricsLrc]);
   // currentTime only describes this track while it's the one actually
@@ -96,11 +97,11 @@ export function TrackDetailModal({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       onMouseDown={(e) => {
-        if (!cardRef.current?.contains(e.target as Node)) onClose();
+        if (!dialogRef.current?.contains(e.target as Node)) onClose();
       }}
     >
       <div
-        ref={cardRef}
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         className="w-full max-w-sm rounded-xl border border-line-strong bg-surface p-5"

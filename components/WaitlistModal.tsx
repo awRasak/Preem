@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { Field, Input } from "@/components/Field";
 import { Button } from "@/components/Button";
 
@@ -31,6 +32,7 @@ function useJoinedFlag(): boolean {
 export function WaitlistModal() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "submitting" | "done" | "error">("idle");
+  const dialogRef = useDialogA11y({ open: true, onClose: () => {} });
   const [error, setError] = useState<string | null>(null);
   const joined = useJoinedFlag();
   const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
