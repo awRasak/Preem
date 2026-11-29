@@ -46,10 +46,10 @@ type RowBase = {
 async function loadRows(admin: SupabaseClient): Promise<Item[]> {
   const unpaid = ["pending", "failed"];
   const [purchases, tickets, gifts, merch, unlocks] = await Promise.all([
-    admin.from("purchases").select("paystack_ref,amount_kobo,gateway").in("status", unpaid).limit(MAX_ROWS),
-    admin.from("show_tickets").select("paystack_ref,amount_kobo,gateway").in("status", unpaid).limit(MAX_ROWS),
-    admin.from("gifts").select("paystack_ref,amount_kobo,gateway").in("status", unpaid).limit(MAX_ROWS),
-    admin.from("merch_orders").select("paystack_ref,amount_kobo,gateway").in("status", unpaid).limit(MAX_ROWS),
+    admin.from("purchases").select("paystack_ref,amount_kobo,gateway").eq("gateway", "monipay").in("status", unpaid).limit(MAX_ROWS),
+    admin.from("show_tickets").select("paystack_ref,amount_kobo,gateway").eq("gateway", "monipay").in("status", unpaid).limit(MAX_ROWS),
+    admin.from("gifts").select("paystack_ref,amount_kobo,gateway").eq("gateway", "monipay").in("status", unpaid).limit(MAX_ROWS),
+    admin.from("merch_orders").select("paystack_ref,amount_kobo,gateway").eq("gateway", "monipay").in("status", unpaid).limit(MAX_ROWS),
     admin.from("distribution_unlocks").select("reference,amount_kobo,previous_references").eq("status", "pending").limit(MAX_ROWS),
   ]);
 

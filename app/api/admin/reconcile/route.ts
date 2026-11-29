@@ -49,19 +49,23 @@ export async function GET() {
     if (page > 20) break;
   }
 
-  // Load Preem reference sets.
+  // Load Preem reference sets. Distribution unlocks rotate their
+  // reference on re-initialize, so a payment can land under a retired
+  // reference stored in `previous_references` -- both the live and the
+  // retired refs must resolve to the same row's status (0042).
   const tables = [
-    { name: "purchases", col: "paystack_ref" },
-    { name: "show_tickets", col: "paystack_ref" },
-    { name: "gifts", col: "paystack_ref" },
-    { name: "merch_orders", col: "paystack_ref" },
-    { name: "distribution_unlocks", col: "reference" },
+    { name: "purchases", col: "paystack_ref", extra: null },
+    { name: "show_tickets", col: "paystack_ref", extra: null },
+    { name: "gifts", col: "paystack_ref", extra: null },
+    { name: "merch_orders", col: "paystack_ref", extra: null },
+    { name: "distribution_unlocks", col: "reference", extra: "previous_references" },
   ];
   const refStatus = new Map<string, { table: string; status: string }>();
   for (const t of tables) {
+    const select = t.extra ? `${t.col},status,${t.extra}` : `${t.col},status`;
     let offset = 0;
     while (true) {
-      const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/${t.name}?select=${t.col},status&${t.col}=not.is.null&limit=1000&offset=${offset}`;
+      const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/${t.name}?select=${select}&${t.col}=not.is.null&limit=1000&offset=${offset}`;
       const r = await fetch(url, {
         headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}` },
       });
@@ -70,6 +74,11 @@ export async function GET() {
       for (const row of rows) {
         const ref = row[t.col];
         if (ref) refStatus.set(ref, { table: t.name, status: row.status });
+        if (Array.isArray(row.previous_references)) {
+          for (const old of row.previous_references) {
+            if (old) refStatus.set(old, { table: t.name, status: row.status });
+          }
+        }
       }
       if (rows.length < 1000) break;
       offset += 1000;
