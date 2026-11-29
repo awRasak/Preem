@@ -81,7 +81,7 @@ async function markPaid(admin: SupabaseClient, item: Item, ref: string, gross: n
     case "purchase": return markPurchaseSuccess(admin, ref, gross);
     case "ticket": return markShowTicketSuccess(admin, ref, gross);
     case "gift": return markGiftSuccess(admin, ref, gross);
-    case "merch": return markMerchOrderSuccess(admin, ref);
+    case "merch": return markMerchOrderSuccess(admin, ref, gross);
     case "unlock": return markDistributionUnlockSuccess(admin, ref, gross);
   }
 }

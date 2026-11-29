@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyTransaction as verifyPaystackTransaction } from "@/lib/paystack";
 import { verifyTransaction as verifySquadTransaction } from "@/lib/squad";
+import { verifyTransaction as verifyMonipayTransaction, monipayCollected } from "@/lib/monipay";
 import { markGiftSuccess } from "@/lib/gifts";
 
 export async function GET(req: Request) {
@@ -29,13 +30,16 @@ export async function GET(req: Request) {
     const tx =
       gateway === "squad"
         ? await verifySquadTransaction(reference)
-        : await verifyPaystackTransaction(reference);
+        : gateway === "monipay"
+          ? await verifyMonipayTransaction(reference)
+          : await verifyPaystackTransaction(reference);
     if (tx.status !== "success") {
       return NextResponse.json({ status: tx.status });
     }
     // Gateway-collected amount must cover the gift recorded at initialize.
+    // Monipay reports net, so compare the gross it actually collected.
     if (typeof tx.amount === "number") {
-      expectedAmountKobo = tx.amount;
+      expectedAmountKobo = gateway === "monipay" ? monipayCollected(tx) : tx.amount;
     }
   } catch {
     return NextResponse.json({ error: "Verification failed" }, { status: 502 });

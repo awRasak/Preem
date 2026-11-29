@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { parseBody } from "@/lib/http";
 import { publicKeyForGateway, resolveGateway } from "@/lib/geo";
-import { tooManyRequests } from "@/lib/rate-limit";
+import { tooManyRequests, rateLimitCheck, clientIp } from "@/lib/rate-limit";
 
 const schema = z.object({
   artistId: z.string().uuid(),
@@ -23,6 +23,14 @@ const RATE_LIMIT_WINDOW_MINUTES = 10;
 const RATE_LIMIT_MAX_ATTEMPTS = 10;
 
 export async function POST(req: Request) {
+  // Per-email limits below are bypassable when a fan isn't signed in, so an
+  // IP-level backstop is needed here just like every other initialize route.
+  const ipLimit = rateLimitCheck(`gift-init:${clientIp(req)}`, {
+    windowMs: 10 * 60 * 1000,
+    max: 20,
+  });
+  if (!ipLimit.allowed) return tooManyRequests(ipLimit.retryAfterMs);
+
   const parsed = await parseBody(req, schema);
   if (!parsed.ok) return parsed.response;
   const { artistId, amountKobo, fanName } = parsed.data;

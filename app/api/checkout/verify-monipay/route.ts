@@ -95,7 +95,7 @@ export async function POST(req: Request) {
           ? await markShowTicketSuccess(supabase, reference, collected)
           : gift
             ? await markGiftSuccess(supabase, reference, collected)
-            : await markMerchOrderSuccess(supabase, reference);
+            : await markMerchOrderSuccess(supabase, reference, collected);
       if (confirmed && confirmed.status === "success") {
         return NextResponse.json({
           status: "success",

@@ -7,9 +7,9 @@ export function detectPlatform(url: string): Platform | null {
   } catch {
     return null;
   }
-  if (hostname.includes("spotify.com")) return "spotify";
-  if (hostname.includes("audiomack.com")) return "audiomack";
-  if (hostname.includes("boomplay.com")) return "boomplay";
+  if (hostname === "spotify.com" || hostname.endsWith(".spotify.com")) return "spotify";
+  if (hostname === "audiomack.com" || hostname.endsWith(".audiomack.com")) return "audiomack";
+  if (hostname === "boomplay.com" || hostname.endsWith(".boomplay.com")) return "boomplay";
   return null;
 }
 
