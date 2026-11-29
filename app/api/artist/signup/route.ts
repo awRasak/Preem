@@ -37,11 +37,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: ARTIST_NAME_TAKEN }, { status: 409 });
   }
 
+  // Email ownership MUST be proven before this account is an approved artist.
+  // Creating it unconfirmed means no session (and therefore no access to
+  // guest purchases matched by email) until the artist clicks Supabase's
+  // confirmation link. /api/artist/finish-signup grants the role after that.
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/+$/, "");
   const { data: created, error: createError } =
     await supabase.auth.admin.createUser({
       email,
       password,
-      email_confirm: true,
+      email_confirm: false,
+      user_metadata: { preem_stage_name: stageName, preem_profile_link: profileLink },
     });
 
   if (createError || !created.user) {
@@ -52,61 +58,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
-  const userId = created.user.id;
-
-  // Best-effort: pull a profile photo from the shared music link so the
-  // artist doesn't start out with no photo at all. Failures here (unknown
-  // platform, oEmbed down) just leave avatar_url null -- Avatar renders an
-  // initials placeholder rather than anything that looks like a real photo.
-  let avatarUrl: string | null = null;
-  if (profileLink) {
-    const platform = detectPlatform(profileLink);
-    if (platform) {
-      const { thumbnailUrl } = await fetchOEmbed(profileLink, platform);
-      avatarUrl = thumbnailUrl;
-    }
-  }
-
-  const { error: roleError } = await supabase
-    .from("user_roles")
-    .insert({ user_id: userId, role: "artist" });
-
-  const { error: artistError } = await supabase.from("artists").insert({
-    id: userId,
-    stage_name: stageName,
-    profile_link: profileLink,
-    avatar_url: avatarUrl,
-    approval_status: "approved",
-  });
-
-  if (roleError || artistError) {
-    await supabase.auth.admin.deleteUser(userId);
-    if (artistError?.code === "23505") {
-      return NextResponse.json({ error: ARTIST_NAME_TAKEN }, { status: 409 });
-    }
-    return NextResponse.json(
-      { error: "Could not finish setting up your artist profile." },
-      { status: 500 },
-    );
-  }
-
-  try {
-    const { data: adminRoles } = await supabase
-      .from("user_roles")
-      .select("user_id")
-      .eq("role", "admin");
-    const adminEmails = (
-      await Promise.all(
-        (adminRoles ?? []).map(async (row) => {
-          const { data } = await supabase.auth.admin.getUserById(row.user_id);
-          return data.user?.email ?? null;
-        }),
-      )
-    ).filter((e): e is string => Boolean(e));
-    await sendNewArtistSignupEmail({ to: adminEmails, stageName, email, profileLink });
-  } catch {
-    // Notification is a courtesy, not a requirement for signup to succeed.
-  }
-
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, needsConfirmation: true });
 }
