@@ -312,3 +312,47 @@ export async function sendSplitInviteEmail({
     `,
   });
 }
+
+export async function sendDistributionUnlockReceiptEmail({
+  to,
+  artistName,
+  dropTitle,
+  amountKobo,
+  reference,
+}: {
+  to: string;
+  artistName: string;
+  dropTitle: string;
+  amountKobo: number;
+  reference: string;
+}) {
+  if (!resend) return;
+  const safeArtist = escapeHtml(artistName);
+  const safeDrop = escapeHtml(dropTitle);
+  await resend.emails.send({
+    from: FROM,
+    to,
+    subject: `Distribution unlocked — ${safeDrop}`,
+    html: `
+      <div style="font-family: -apple-system, sans-serif; max-width: 480px; margin: 0 auto; color: #1a1a1a;">
+        <h2 style="margin-bottom: 4px;">Distribution unlocked</h2>
+        <p style="color: #555;">
+          Hi ${safeArtist}, your one-time distribution unlock for
+          <strong>${safeDrop}</strong> is confirmed.
+        </p>
+        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+          <tr>
+            <td style="padding: 8px 0; border-bottom: 1px solid #eee; color: #777;">Amount</td>
+            <td style="padding: 8px 0; border-bottom: 1px solid #eee; text-align: right;">${formatNaira(amountKobo)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #777;">Reference</td>
+            <td style="padding: 8px 0; text-align: right; font-family: monospace; font-size: 12px;">${escapeHtml(reference)}</td>
+          </tr>
+        </table>
+        <p style="color: #555;">Your release is now eligible for DSP delivery. Track its status on your drop page.</p>
+        <p style="color: #aaa; font-size: 12px; margin-top: 32px;">Questions? Reply to this email.</p>
+      </div>
+    `,
+  });
+}

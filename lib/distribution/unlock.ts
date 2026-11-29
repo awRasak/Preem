@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { sendDistributionUnlockReceiptEmail } from "@/lib/email";
 import { formatNaira } from "@/lib/format";
 
 // Tunearo bills $0.50 per submitted track. Two ways to earn distribution,
@@ -146,5 +147,35 @@ export async function markDistributionUnlockSuccess(
       .single();
     return current ?? null;
   }
+
+  // Fire-and-forget receipt email to the artist who paid the unlock.
+  (async () => {
+    try {
+      const { data: drop } = await supabase
+        .from("drops")
+        .select("title, artist_id")
+        .eq("id", unlock.drop_id)
+        .maybeSingle();
+      if (!drop) return;
+      const { data: authUser } = await supabase.auth.admin.getUserById(drop.artist_id);
+      const email = authUser?.user?.email;
+      if (!email) return;
+      const { data: artist } = await supabase
+        .from("artists")
+        .select("stage_name")
+        .eq("id", drop.artist_id)
+        .maybeSingle();
+      await sendDistributionUnlockReceiptEmail({
+        to: email,
+        artistName: artist?.stage_name ?? "Artist",
+        dropTitle: drop.title,
+        amountKobo: updated.amount_kobo,
+        reference,
+      });
+    } catch (err) {
+      console.error("distribution unlock receipt email failed:", err);
+    }
+  })();
+
   return updated;
 }
