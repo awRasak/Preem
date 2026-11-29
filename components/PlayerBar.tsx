@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronDown, ListMusic, Volume1, Volume2, VolumeX, X } from "lucide-react";
@@ -446,10 +447,11 @@ function SeekRow() {
 function NowPlayingScreen({ onClose }: { onClose: () => void }) {
   const { track } = usePlayer();
   const [tab, setTab] = useState<"playing" | "lyrics">("playing");
+  const dialogRef = useDialogA11y({ open: true, onClose });
   if (!track) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-surface">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex flex-col bg-surface">
       <ScreenHeader
         title={
           track.collectionTitle ? `Playing from ${track.collectionTitle}` : track.artistName
@@ -596,9 +598,10 @@ function QueueScreen({ onClose }: { onClose: () => void }) {
   const { queue, track, play } = usePlayer();
   const currentCollection =
     queue.find((t) => t.trackId === track?.trackId)?.collectionTitle ?? null;
+  const dialogRef = useDialogA11y({ open: true, onClose });
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-surface">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex flex-col bg-surface">
       <ScreenHeader title="Queue" onClose={onClose} />
       <p className="px-6 pb-3 text-[11px] font-bold uppercase tracking-wide text-muted">
         {currentCollection ? `Playing from ${currentCollection}` : `${queue.length} tracks`}
