@@ -7,6 +7,7 @@ import { Button } from "@/components/Button";
 import { Spinner } from "@/components/Loader";
 import { formatNaira } from "@/lib/format";
 import { launchPayment } from "@/lib/payment-popup";
+import { DistributionProgress } from "./DistributionProgress";
 import type { DistributionEligibility } from "@/lib/distribution/unlock";
 
 type Job = {
@@ -174,9 +175,18 @@ export function DistributionPanel({
         {job?.status === "live"
           ? `Live on streaming${job.upc ? ` · UPC ${job.upc}` : ""}.`
           : job?.status === "submitted" || job?.status === "scheduled"
-            ? `Submitted${job.street_date ? ` · street date ${job.street_date}` : ""} -- status updates automatically.`
+            ? `Processing — we've sent your release to the stores and are tracking its review. Status updates here automatically.`
             : `Push "${dropTitle}" to Spotify, Apple Music, Boomplay and more. Street date defaults to your window end.`}
       </p>
+
+      {(job?.status === "submitted" || job?.status === "scheduled" || job?.status === "live") && (
+        <DistributionProgress
+          status={job.status}
+          streetDate={job.street_date}
+          submittedAt={job.submitted_at}
+          liveAt={job.live_at}
+        />
+      )}
 
       {job?.status === "rejected" && job.rejection_reason && (
         <p className="mt-2 text-xs text-[#ff6b6b]">Provider notes: {job.rejection_reason}</p>

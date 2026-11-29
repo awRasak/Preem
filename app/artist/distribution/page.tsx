@@ -206,7 +206,7 @@ export default async function ArtistDistributionPage() {
                       job?.upc ? ` · UPC ${job.upc}` : ""
                     }`
                   : status === "submitted" || status === "scheduled"
-                    ? `Submitted${job?.street_date ? ` · street date ${job.street_date}` : ""} — status updates automatically`
+                    ? `Processing — sent to stores, tracking review${job?.street_date ? ` · street date ${job.street_date}` : ""}`
                     : status === "rejected"
                       ? job?.rejection_reason
                         ? `Needs fixes: ${job.rejection_reason}`

@@ -540,7 +540,7 @@ async function MerchOrdersSection({
     if (userEmail) qs.push(base().ilike("fan_email", userEmail));
     const res = await Promise.all(qs);
     const seen = new Set<string>();
-    rows = res.flatMap((r) => r.data ?? []).filter((o: any) => {
+    rows = res.flatMap((r) => r.data ?? []).filter((o: { id: string }) => {
       if (seen.has(o.id)) return false;
       seen.add(o.id);
       return true;
@@ -625,7 +625,7 @@ async function ShowTicketsSection({
     if (userEmail) qs.push(base().ilike("fan_email", userEmail));
     const res = await Promise.all(qs);
     const seen = new Set<string>();
-    rows = res.flatMap((r) => r.data ?? []).filter((o: any) => {
+    rows = res.flatMap((r) => r.data ?? []).filter((o: { id: string }) => {
       if (seen.has(o.id)) return false;
       seen.add(o.id);
       return true;
