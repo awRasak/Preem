@@ -23,3 +23,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - When verifying routes, assert on response **body content**, not just
   HTTP status: `notFound()` after streaming starts returns 200 with the
   404 UI in the body, so status-only checks pass on a broken page.
+
+## Agent behavior
+
+- Always attempt to perform a task yourself (via API, CLI, code, or tools) and only hit a genuine brick wall before asking the user to do anything manually. Prefer self-service over delegating steps to the user.
