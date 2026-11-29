@@ -157,12 +157,34 @@ export async function POST() {
     );
   }
 
+  // A pending payout means a transfer may already be with the gateway. Never
+  // claim fresh rows or send a second transfer until that one is resolved.
+  const { data: pendingPayout } = await admin
+    .from("payouts")
+    .select("id, paystack_transfer_ref, amount_kobo")
+    .eq("artist_id", user.id)
+    .eq("status", "pending")
+    .limit(1)
+    .maybeSingle();
+  if (pendingPayout) {
+    return NextResponse.json(
+      {
+        error:
+          "A withdrawal is already being processed. Check your payout history before trying again.",
+        code: "PAYOUT_IN_PROGRESS",
+        reference: pendingPayout.paystack_transfer_ref,
+      },
+      { status: 409 },
+    );
+  }
+
   const claimedItemIds: string[] = [];
   const claimedGiftIds: string[] = [];
   const claimedMerchIds: string[] = [];
   const claimedTicketIds: string[] = [];
   const claimedRoyaltyIds: string[] = [];
   let claimedKobo = 0;
+  let transferAttempted = false;
 
   try {
     if (purchaseIds.length > 0) {

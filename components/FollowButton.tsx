@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { Field, Input } from "@/components/Field";
 import { Button } from "@/components/Button";
 
@@ -28,6 +29,7 @@ export function FollowButton({
   const [following, setFollowing] = useState(initialFollowing);
   const [count, setCount] = useState(followerCount);
   const [askPhone, setAskPhone] = useState(false);
+  const dialogRef = useDialogA11y({ open: askPhone, onClose: () => setAskPhone(false) });
   const [phone, setPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,6 +107,7 @@ export function FollowButton({
           role="dialog"
           aria-modal="true"
           aria-labelledby="follow-modal-title"
+          ref={dialogRef}
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
           onClick={() => !submitting && setAskPhone(false)}
         >

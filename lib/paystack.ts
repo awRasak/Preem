@@ -70,6 +70,26 @@ export async function initiateTransfer(params: {
   });
 }
 
+// A transfer request can time out after Paystack accepted it. Always retry
+// with the SAME reference, and use this to find out what actually happened
+// before releasing any ledger claims.
+export async function verifyTransfer(reference: string): Promise<{
+  status: string;
+  amount: number;
+  reference: string;
+}> {
+  const data = await paystackFetch<{
+    status?: string;
+    amount?: number;
+    reference?: string;
+  }>(`/transfer/verify/${encodeURIComponent(reference)}`);
+  return {
+    status: String(data.status ?? "").toLowerCase(),
+    amount: typeof data.amount === "number" ? data.amount : 0,
+    reference: data.reference ?? reference,
+  };
+}
+
 export async function listBanks(): Promise<
   { name: string; code: string }[]
 > {

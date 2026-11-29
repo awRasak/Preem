@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/Button";
@@ -8,6 +9,7 @@ import { Button } from "@/components/Button";
 export function DistributionGuidance({ dropId }: { dropId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(true);
+  const dialogRef = useDialogA11y({ open, onClose: () => setOpen(false) });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,6 +51,7 @@ export function DistributionGuidance({ dropId }: { dropId: string }) {
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       onClick={() => setOpen(false)}
     >

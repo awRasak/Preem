@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { Button } from "@/components/Button";
 import { Field, Input, Textarea } from "@/components/Field";
 
@@ -14,6 +15,7 @@ export function ReportProblemButton({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const dialogRef = useDialogA11y({ open, onClose: () => setOpen(false) });
   const [phone, setPhone] = useState(defaultPhone);
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -57,6 +59,7 @@ export function ReportProblemButton({
 
       {open && (
         <div
+          ref={dialogRef}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
           onClick={handleClose}
         >
