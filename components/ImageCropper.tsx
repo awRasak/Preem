@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { Button } from "./Button";
 import { Spinner } from "./Loader";
 
@@ -21,6 +22,7 @@ export function ImageCropper({ file, onConfirm, onCancel, size = 256 }: Props) {
   const [dragging, setDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [saving, setSaving] = useState(false);
+  const dialogRef = useDialogA11y({ open: true, onClose: onCancel });
 
   useEffect(() => {
     const img = new Image();
@@ -146,7 +148,7 @@ export function ImageCropper({ file, onConfirm, onCancel, size = 256 }: Props) {
   const maxScale = minScale * 3;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div className="w-full max-w-sm rounded-xl border border-line-strong bg-surface p-4">
         <h3 className="mb-3 text-lg font-bold">Crop photo</h3>
         <p className="mb-3 text-xs text-muted">

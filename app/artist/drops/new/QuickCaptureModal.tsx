@@ -3,7 +3,9 @@
 /* eslint-disable @next/next/no-img-element -- blob: object URLs for local
    file previews aren't covered by next/image's remotePatterns */
 
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/Button";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { Field, Input } from "@/components/Field";
 import { prepareArtworkFile } from "@/lib/client-image";
 import type { WizardState } from "./types";
@@ -19,6 +21,7 @@ export function QuickCaptureModal({
   onDiscard: () => void;
   onContinue: () => void;
 }) {
+  const dialogRef = useDialogA11y({ open: true, onClose: onDiscard });
   async function handleArtwork(file: File | null) {
     if (state.artworkPreviewUrl) URL.revokeObjectURL(state.artworkPreviewUrl);
     const prepared = file ? await prepareArtworkFile(file) : null;
@@ -31,7 +34,7 @@ export function QuickCaptureModal({
   return (
     // Mobile: a plain full-screen step, no dark backdrop or floating card
     // chrome. Desktop (sm+): the modal-over-backdrop treatment.
-    <div className="fixed inset-0 z-50 flex flex-col bg-bg px-5 py-6 sm:items-center sm:justify-center sm:bg-black/70 sm:p-4 sm:backdrop-blur-sm">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex flex-col bg-bg px-5 py-6 sm:items-center sm:justify-center sm:bg-black/70 sm:p-4 sm:backdrop-blur-sm">
       <div className="flex flex-1 flex-col sm:flex-none sm:w-full sm:max-w-sm sm:rounded-xl sm:border sm:border-line-strong sm:bg-surface sm:p-6">
         <h2 className="mb-4 text-lg font-bold">New drop</h2>
         <label className="relative mb-4 block aspect-square w-full cursor-pointer overflow-hidden rounded-xl bg-surface-2">

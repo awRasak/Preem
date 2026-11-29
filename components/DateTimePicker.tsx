@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 
 const MONTHS_SHORT = [
@@ -101,6 +102,7 @@ export function DateTimePicker({
   min?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const dialogRef = useDialogA11y({ open, onClose: () => setOpen(false) });
   const [draft, setDraft] = useState<Draft>(defaultDraft);
   const [viewY, setViewY] = useState(draft.y);
   const [viewMo, setViewMo] = useState(draft.mo);
@@ -217,6 +219,7 @@ export function DateTimePicker({
             className="fixed inset-0 z-40 cursor-default"
           />
           <div
+            ref={dialogRef}
             role="dialog"
             aria-label={mode === "date" ? "Pick a date" : "Pick a date and time"}
             className="absolute left-0 z-50 mt-2 w-[19rem] rounded-xl border border-line-strong bg-surface p-4 shadow-xl"

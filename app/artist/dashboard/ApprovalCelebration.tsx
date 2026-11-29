@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { useRouter } from "next/navigation";
 import { PartyPopper } from "lucide-react";
 import { Button } from "@/components/Button";
@@ -18,6 +19,7 @@ type ConfettiPiece = { id: number; left: number; color: string; delay: number; d
 export function ApprovalCelebration() {
   const router = useRouter();
   const [stage, setStage] = useState<"congrats" | "first-drop" | null>("congrats");
+  const dialogRef = useDialogA11y({ open: stage !== null, onClose: () => setStage(null) });
   const [confetti, setConfetti] = useState<ConfettiPiece[]>([]);
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export function ApprovalCelebration() {
   if (!stage) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       {stage === "congrats" && (
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           {confetti.map((p) => (
