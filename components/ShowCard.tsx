@@ -21,7 +21,7 @@ export type ShowCardShow = {
   soldCount: number;
   artist?: { id: string; stage_name: string; avatar_url: string | null };
   artist_name?: string;
-  tiers?: { id: string; name: string; price_kobo: number; quantity: number; design: string; design_image_path?: string | null }[];
+  tiers?: { id: string; name: string; price_kobo: number; quantity: number; design: string; design_image_path?: string | null; soldCount?: number }[];
 };
 
 export function ShowCard({
@@ -114,7 +114,8 @@ export function ShowCard({
                 price_kobo: t.price_kobo,
                 quantity: t.quantity,
                 design: t.design,
-                soldCount: 0,
+                design_image_path: t.design_image_path,
+                soldCount: t.soldCount ?? 0,
               }))}
             />
           )}

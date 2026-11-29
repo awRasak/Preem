@@ -74,7 +74,7 @@ export async function POST(req: Request) {
       markPurchaseSuccess(supabase, event.data.reference, paidAmount),
       markShowTicketSuccess(supabase, event.data.reference, paidAmount),
       markGiftSuccess(supabase, event.data.reference, paidAmount),
-      markMerchOrderSuccess(supabase, event.data.reference),
+      markMerchOrderSuccess(supabase, event.data.reference, paidAmount),
       markDistributionUnlockSuccess(supabase, event.data.reference, paidAmount),
     ]);
   }

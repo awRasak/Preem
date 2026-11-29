@@ -24,13 +24,13 @@ export async function GET() {
   const [{ data: drops }, { data: shows }] = await Promise.all([
     admin
       .from("drops")
-      .select("id, title, artwork_path, featured_on_marquee, artist:artists!drops_artist_id_fkey(stage_name)")
+      .select("id, title, artwork_path, featured_on_marquee, artist:artists!shows_artist_id_fkey(stage_name)")
       .eq("status", "published")
       .order("created_at", { ascending: false })
       .limit(100),
     admin
       .from("shows")
-      .select("id, title, cover_art_path, start_at, featured_on_marquee, artist:artists!drops_artist_id_fkey(stage_name)")
+      .select("id, title, cover_art_path, start_at, featured_on_marquee, artist:artists!shows_artist_id_fkey(stage_name)")
       .eq("status", "published")
       .order("start_at", { ascending: true })
       .limit(100),

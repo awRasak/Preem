@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Nav, NavLink } from "@/components/Nav";
-import { faqJsonLd, howToJsonLd, type FaqPair } from "@/lib/seo";
+import { faqJsonLd, howToJsonLd, safeJsonLd, type FaqPair } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Distribute your music to Spotify, Apple Music & Boomplay from Nigeria",
@@ -113,7 +113,7 @@ export default function DistributeGuidePage() {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify([
+            __html: safeJsonLd([
               howToJsonLd({
                 name: "How to distribute your music to Spotify, Apple Music & Boomplay from Nigeria",
                 description:

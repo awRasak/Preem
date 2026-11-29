@@ -72,7 +72,7 @@ export async function POST(req: Request) {
       markPurchaseSuccess(supabase, reference, paidAmount),
       markShowTicketSuccess(supabase, reference, paidAmount),
       markGiftSuccess(supabase, reference, paidAmount),
-      markMerchOrderSuccess(supabase, reference),
+      markMerchOrderSuccess(supabase, reference, paidAmount),
       markDistributionUnlockSuccess(supabase, reference, paidAmount),
     ]);
     const matched =

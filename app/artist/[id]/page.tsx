@@ -25,7 +25,7 @@ import { getFanIdentity } from "@/lib/fan-identity";
 import { FollowButton } from "@/components/FollowButton";
 import { MerchCard } from "@/components/MerchCard";
 import { ShowCard } from "@/components/ShowCard";
-import { artistShareMetadata, artistJsonLd } from "@/lib/seo";
+import { artistShareMetadata, artistJsonLd, safeJsonLd } from "@/lib/seo";
 import type { Artist, ArtistLink, BioLink, Drop } from "@/lib/types";
 
 // Monday 00:00 UTC of the current week -- "Top gifters" resets on this
@@ -246,7 +246,7 @@ export default async function ArtistProfilePage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(
+          __html: safeJsonLd(
             artistJsonLd({
               stageName: artist.stage_name,
               bio: bio,

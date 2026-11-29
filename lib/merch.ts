@@ -13,10 +13,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export async function markMerchOrderSuccess(
   supabase: SupabaseClient,
   reference: string,
+  expectedAmountKobo?: number,
 ): Promise<{ status: string; oversold: boolean } | null> {
   const { data: order } = await supabase
     .from("merch_orders")
-    .select("id, item_id, quantity")
+    .select("id, item_id, quantity, amount_kobo")
     .eq("paystack_ref", reference)
     .in("status", ["pending", "failed"])
     .maybeSingle();
@@ -29,6 +30,19 @@ export async function markMerchOrderSuccess(
       .eq("status", "success")
       .maybeSingle();
     return existing ? { status: "success", oversold: false } : null;
+  }
+
+  // Same amount guard as every other mark helper: a webhook can confirm an
+  // order when the buyer closes the tab before the verify callback, so the
+  // gateway's collected amount must cover what the order was priced at.
+  if (
+    typeof expectedAmountKobo === "number" &&
+    expectedAmountKobo < order.amount_kobo
+  ) {
+    console.error(
+      `markMerchOrderSuccess refused ${reference}: paid ${expectedAmountKobo} < recorded ${order.amount_kobo}`,
+    );
+    return null;
   }
 
   // Decrement guarded on stock covering the quantity. Plain read-modify-write

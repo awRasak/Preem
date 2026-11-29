@@ -61,8 +61,13 @@ export default async function ExplorePage() {
           .eq("status", "success")
       : { data: [] };
   const soldByShow = new Map<string, number>();
+  const soldByTier = new Map<string, number>();
   for (const t of soldTickets ?? []) {
     soldByShow.set(t.show_id, (soldByShow.get(t.show_id) ?? 0) + 1);
+    if (t.tier_id) {
+      const key = `${t.show_id}:${t.tier_id}`;
+      soldByTier.set(key, (soldByTier.get(key) ?? 0) + 1);
+    }
   }
 
   const shows = ((showsData ?? []) as (import("@/lib/types").Show & {
@@ -94,6 +99,7 @@ export default async function ExplorePage() {
       quantity: t.quantity,
       design: t.design,
       design_image_path: t.design_image_path,
+      soldCount: soldByTier.get(`${show.id}:${t.id}`) ?? 0,
     })),
   }));
 

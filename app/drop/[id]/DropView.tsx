@@ -16,7 +16,7 @@ import { DiscoverMore } from "@/components/DiscoverMore";
 import { ScrollToTrack } from "./ScrollToTrack";
 import { genreLabel } from "@/lib/genres";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { dropJsonLd } from "@/lib/seo";
+import { dropJsonLd, safeJsonLd } from "@/lib/seo";
 import { dropPath } from "@/lib/slug";
 import type { PlayerTrack } from "@/lib/player-context";
 import type { ArtistLink, Drop, DropTrack } from "@/lib/types";
@@ -147,7 +147,7 @@ export default async function DropView({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(
+          __html: safeJsonLd(
             dropJsonLd({
               title: drop.title,
               artistName,

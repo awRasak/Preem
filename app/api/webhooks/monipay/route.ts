@@ -34,26 +34,11 @@ export async function POST(req: Request) {
   }
 
   const supabase = createAdminClient();
-  const eventName =
-    event && typeof event === "object" && "event" in event
-      ? String((event as Record<string, unknown>).event)
-      : "unknown";
-  const data =
-    event && typeof event === "object"
-      ? ((event as Record<string, unknown>).data ?? event)
-      : null;
-
+  const eventName = a caller with
+  // one real payment could otherwise replay it against any pending row it
+  // names in metadata. Monipay's verify response tells us the reference the
+  // transaction was actually registered under -- use that, and nothing else.
   const candidates = monipayCandidateRefs(event);
-  // Our own reference may arrive inside metadata (the checkout call sends
-  // metadata.reference) -- match the row through it when present.
-  const metaRef =
-    data && typeof data === "object"
-      ? (data as Record<string, unknown>).metadata
-      : null;
-  const ourRef =
-    metaRef && typeof metaRef === "object"
-      ? (metaRef as Record<string, unknown>).reference
-      : null;
 
   let matched: string | null = null;
   for (const candidate of candidates) {

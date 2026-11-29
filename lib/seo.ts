@@ -1,5 +1,16 @@
 import type { Metadata } from "next";
 
+// Never inline raw JSON.stringify() into a <script> tag: a stage name, track
+// title or bio containing "</script>" ends the element early and the rest is
+// parsed as HTML (stored XSS). Escaping these three characters keeps the JSON
+// valid while making script break-outs impossible.
+export function safeJsonLd(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
+}
+
 // Share-card metadata for releases, songs, and artist pages. Without these,
 // WhatsApp/X/Telegram fall back to the site favicon -- the "generic Preem
 // image" problem. Artwork paths stored in Supabase are already absolute

@@ -17,7 +17,7 @@ import { HomeMobileCta } from "@/components/HomeMobileCta";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { artworkFallback } from "@/lib/placeholder";
-import { organizationJsonLd } from "@/lib/seo";
+import { organizationJsonLd, safeJsonLd } from "@/lib/seo";
 import type { Drop } from "@/lib/types";
 
 export const revalidate = 0;
@@ -505,7 +505,7 @@ export default async function MarketplacePage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(organizationJsonLd()),
+          __html: safeJsonLd(organizationJsonLd()),
         }}
       />
     </>
