@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseBody } from "@/lib/http";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/rate-limit";
+import { rateLimitDb } from "@/lib/rate-limit-db";
 import { ARTIST_NAME_TAKEN, isArtistNameTaken } from "@/lib/artist-name";
 
 const schema = z.object({
@@ -15,7 +16,11 @@ const schema = z.object({
 export async function POST(req: Request) {
   // Unauthenticated account creation + admin notification emails: needs a
   // floor on abuse even though signup itself is open.
-  if (!rateLimit(`artist-signup:${clientIp(req)}`, { windowMs: 60 * 60 * 1000, max: 5 })) {
+  const throttle = await rateLimitDb(`artist-signup:${clientIp(req)}`, {
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+  });
+  if (!throttle.allowed) {
     return NextResponse.json(
       { error: "Too many attempts — try again later." },
       { status: 429 },

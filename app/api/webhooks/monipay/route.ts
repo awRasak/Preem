@@ -10,6 +10,7 @@ import { markShowTicketSuccess } from "@/lib/show-tickets";
 import { markGiftSuccess } from "@/lib/gifts";
 import { markMerchOrderSuccess } from "@/lib/merch";
 import { markDistributionUnlockSuccess } from "@/lib/distribution/unlock";
+import { claimGatewayPayment } from "@/lib/payment-dedup";
 
 // POST https://preem.ng/api/webhooks/monipay
 // (paste this URL into the Monipay dashboard webhook setting).
@@ -57,6 +58,17 @@ export async function POST(req: Request) {
           ? tx.reference
           : candidate;
       const targets = [registeredRef];
+
+      // One payment may only ever mark one Preem row, no matter how many
+      // times this webhook is replayed with different metadata.
+      const claimed = await claimGatewayPayment(
+        supabase,
+        "monipay",
+        registeredRef,
+        paidAmount,
+      );
+      if (!claimed) continue;
+
       for (const target of targets) {
         const [purchase, ticket, gift, merch, unlock] = await Promise.all([
           markPurchaseSuccess(supabase, target, paidAmount),

@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseBody } from "@/lib/http";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/rate-limit";
+import { rateLimitDb } from "@/lib/rate-limit-db";
+import { timingSafeEqual } from "node:crypto";
 
 const schema = z.object({
   email: z.string().trim().email(),
@@ -12,9 +14,25 @@ const schema = z.object({
 // First-run only: refuses once any admin already exists, so this can't be
 // used to mint additional admins later.
 export async function POST(req: Request) {
-  // While no admin exists this endpoint can mint accounts -- keep it from
-  // being hammered in that window.
-  if (!rateLimit(`admin-setup:${clientIp(req)}`, { windowMs: 60 * 60 * 1000, max: 10 })) {
+  // Bootstrap is disabled unless an operator sets a shared secret. An admin
+  // already exists in production, so leaving this unconfigured is correct.
+  const token = process.env.ADMIN_SETUP_TOKEN;
+  const supplied = req.headers.get("x-setup-token") ?? "";
+  if (
+    !token ||
+    supplied.length !== token.length ||
+    !timingSafeEqual(Buffer.from(supplied), Buffer.from(token))
+  ) {
+    return NextResponse.json({ error: "Not available" }, { status: 403 });
+  }
+
+  // Shared, serverless-safe throttle (the previous in-memory one reset per
+  // instance and trusted spoofable x-forwarded-for).
+  const throttle = await rateLimitDb(`admin-setup:${clientIp(req)}`, {
+    windowMs: 60 * 60 * 1000,
+    max: 10,
+  });
+  if (!throttle.allowed) {
     return NextResponse.json(
       { error: "Too many attempts — try again later." },
       { status: 429 },
