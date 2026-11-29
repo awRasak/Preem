@@ -14,6 +14,7 @@ import { MIN_CHECKOUT_KOBO } from "@/lib/minimum-price";
 import { createClient } from "@/lib/supabase/client";
 import { usePlayer } from "@/lib/player-context";
 import { useBuyerDetails } from "@/components/useBuyerDetails";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 
 type Step =
   | "closed"
@@ -118,6 +119,7 @@ export function BuyButton({
   // same task, so the second invocation is dead on arrival. Released on
   // every path back to the form.
   const payingRef = useRef(false);
+  const dialogRef = useDialogA11y({ open: step !== "closed", onClose: () => setStep("closed") });
 
   if (owned) {
     return (
@@ -325,7 +327,7 @@ export function BuyButton({
 
       {step !== "closed" && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="relative max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-xl border border-line-strong bg-surface p-6 sm:max-w-2xl sm:p-8">
+          <div ref={dialogRef} className="relative max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-xl border border-line-strong bg-surface p-6 sm:max-w-2xl sm:p-8">
             <button
               type="button"
               onClick={() => {

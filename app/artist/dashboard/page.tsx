@@ -155,8 +155,13 @@ export default async function ArtistDashboardPage() {
     .filter((r) => !r.paid_out)
     .reduce((sum, r) => sum + r.amount_kobo, 0);
   withdrawableKobo += royaltyUnpaidKobo;
+  const { data: payoutDetails } = await createAdminClient()
+    .from("artist_payout_details")
+    .select("bank_code, account_number, account_name")
+    .eq("artist_id", user.id)
+    .maybeSingle();
   const hasBankDetails = Boolean(
-    artist.bank_code && artist.account_number && artist.account_name,
+    payoutDetails?.bank_code && payoutDetails.account_number && payoutDetails.account_name,
   );
 
   const purchases = (successPurchases ?? []) as unknown as Purchase[];

@@ -12,6 +12,7 @@ import {
 } from "@/lib/monipay";
 import { Field, Input } from "@/components/Field";
 import { Button } from "@/components/Button";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { PaymentRecovery } from "@/components/PaymentRecovery";
 import { Spinner } from "@/components/Loader";
 import { GiftIcon } from "@/components/Icons";
@@ -75,6 +76,7 @@ export function GiftButton({
   const [needsGuestInfo, setNeedsGuestInfo] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reference, setReference] = useState("");
+  const dialogRef = useDialogA11y({ open: step !== "closed", onClose: () => setStep("closed") });
   const [checking, setChecking] = useState(false);
   // Synchronous double-submit guard -- see BuyButton's payingRef for why
   // state alone can't close the double-tap race. Released on every path
@@ -336,7 +338,7 @@ export function GiftButton({
       {step !== "closed" &&
         createPortal(
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-            <div className="relative max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-xl border border-line-strong bg-surface p-6 sm:max-w-2xl sm:p-8">
+            <div ref={dialogRef} className="relative max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-xl border border-line-strong bg-surface p-6 sm:max-w-2xl sm:p-8">
               <button
                 type="button"
                 onClick={() => setStep("closed")}

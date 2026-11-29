@@ -39,6 +39,12 @@ export default async function ArtistProfilePage({
     .single();
   if (!artist) redirect("/artist/login");
 
+  const { data: payoutDetails } = await createAdminClient()
+    .from("artist_payout_details")
+    .select("account_name")
+    .eq("artist_id", user.id)
+    .maybeSingle();
+
   const { data: links } = await supabase
     .from("artist_links")
     .select("*")
@@ -73,7 +79,7 @@ export default async function ArtistProfilePage({
     {
       id: "payout",
       label: "Payout Bank Account",
-      content: <BankDetailsForm currentAccountName={artist.account_name} />,
+      content: <BankDetailsForm currentAccountName={payoutDetails?.account_name ?? null} />,
     },
     {
       id: "discover",

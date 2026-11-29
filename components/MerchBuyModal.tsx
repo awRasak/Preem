@@ -14,6 +14,7 @@ import { PaymentRecovery } from "@/components/PaymentRecovery";
 import { Spinner } from "@/components/Loader";
 import { Field, Input } from "@/components/Field";
 import { useBuyerDetails } from "@/components/useBuyerDetails";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { formatNaira, formatUsd } from "@/lib/format";
 import type { DeliveryZone } from "@/lib/types";
 
@@ -83,6 +84,7 @@ export function MerchBuyModal({
   const [checking, setChecking] = useState(false);
   const router = useRouter();
   const payingRef = useRef(false);
+  const dialogRef = useDialogA11y({ open: step !== "closed", onClose: () => setStep("closed") });
 
   const zone = zones.find((z) => z.id === zoneId) ?? zones[0];
   const maxQty = Math.max(Math.min(10, item.stock), 1);
@@ -277,7 +279,7 @@ export function MerchBuyModal({
 
       {step !== "closed" && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="relative max-h-[90vh] w-full max-w-xs overflow-y-auto rounded-xl border border-line-strong bg-surface p-6 sm:max-w-2xl sm:p-8">
+          <div ref={dialogRef} className="relative max-h-[90vh] w-full max-w-xs overflow-y-auto rounded-xl border border-line-strong bg-surface p-6 sm:max-w-2xl sm:p-8">
             <button
               type="button"
               onClick={() => setStep("closed")}

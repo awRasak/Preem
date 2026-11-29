@@ -39,10 +39,17 @@ export async function POST(req: Request) {
     .eq("id", artistId)
     .single();
 
+  // Bank details are in a RLS-protected table with no anon policy.
+  const { data: payout } = await supabase
+    .from("artist_payout_details")
+    .select("*")
+    .eq("artist_id", artistId)
+    .maybeSingle();
+
   if (!artist) {
     return NextResponse.json({ error: "Artist not found" }, { status: 404 });
   }
-  if (!artist.bank_code || !artist.account_number || !artist.account_name) {
+  if (!payout?.bank_code || !payout.account_number || !payout.account_name) {
     return NextResponse.json(
       { error: "Artist hasn't added payout bank details yet." },
       { status: 400 },
@@ -238,19 +245,19 @@ export async function POST(req: Request) {
 
       const recipientColumn =
         gateway === "monipay" ? "monipay_recipient_code" : "paystack_recipient_code";
-      let recipientCode = artist[recipientColumn] as string | null;
+      let recipientCode = payout[recipientColumn] as string | null;
 
       if (!recipientCode) {
         const recipient = await client.createTransferRecipient({
-          name: artist.account_name,
-          accountNumber: artist.account_number,
-          bankCode: artist.bank_code,
+          name: payout.account_name,
+          accountNumber: payout.account_number,
+          bankCode: payout.bank_code,
         });
         recipientCode = recipient.recipient_code;
         await supabase
-          .from("artists")
-          .update({ [recipientColumn]: recipientCode })
-          .eq("id", artistId);
+          .from("artist_payout_details")
+          .update({ [recipientColumn]: recipientCode, updated_at: new Date().toISOString() })
+          .eq("artist_id", artistId);
       }
 
       const reference = `payout_${crypto.randomUUID()}`;

@@ -11,6 +11,7 @@ import {
   monipayPopupErrorMessage,
 } from "@/lib/monipay";
 import { Button } from "@/components/Button";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { PaymentRecovery } from "@/components/PaymentRecovery";
 import { Spinner } from "@/components/Loader";
 import { Field, Input } from "@/components/Field";
@@ -83,6 +84,7 @@ export function BuyTicketButton({
   const [reference, setReference] = useState("");
   const [checking, setChecking] = useState(false);
   const [ticketCode, setTicketCode] = useState<string | null>(null);
+  const dialogRef = useDialogA11y({ open: step !== "closed", onClose: () => setStep("closed") });
   const router = useRouter();
   // Synchronous double-submit guard -- see BuyButton's payingRef for why
   // state alone can't close the double-tap race. Released on every path
@@ -287,7 +289,7 @@ export function BuyTicketButton({
 
       {step !== "closed" && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-line-strong bg-surface p-6 sm:max-w-2xl sm:p-8">
+          <div ref={dialogRef} className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-line-strong bg-surface p-6 sm:max-w-2xl sm:p-8">
             <button
               type="button"
               onClick={() => setStep("closed")}

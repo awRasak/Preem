@@ -15,6 +15,7 @@ export default async function AdminPayoutsPage() {
   const [
     settings,
     { data: approvedArtists },
+    { data: payoutRows },
     { data: unpaidPurchases },
     { data: unpaidGifts },
     { data: unpaidMerch },
@@ -23,8 +24,11 @@ export default async function AdminPayoutsPage() {
     getPlatformSettings(supabase),
     createAdminClient()
       .from("artists")
-      .select("id, stage_name, bank_code, account_number, account_name")
+      .select("id, stage_name")
       .eq("approval_status", "approved"),
+    createAdminClient()
+      .from("artist_payout_details")
+      .select("artist_id, bank_code, account_number, account_name"),
     supabase
       .from("purchases")
       .select("id, drop_id, track_id, amount_kobo")

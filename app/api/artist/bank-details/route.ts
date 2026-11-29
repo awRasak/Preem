@@ -34,17 +34,17 @@ export async function POST(req: Request) {
   }
 
   const { error } = await createAdminClient()
-    .from("artists")
-    .update({
+    .from("artist_payout_details")
+    .upsert({
+      artist_id: user.id,
       bank_code: bankCode,
       account_number: accountNumber,
       account_name: resolved.account_name,
-      // bank details changed — previously created payout recipients are now
-      // stale for BOTH gateways (each registers its own recipient code).
+      // New bank details make previously registered recipients stale.
       paystack_recipient_code: null,
       monipay_recipient_code: null,
-    })
-    .eq("id", user.id);
+      updated_at: new Date().toISOString(),
+    });
 
   if (error) {
     return NextResponse.json({ error: "Could not save bank details." }, { status: 500 });

@@ -50,14 +50,21 @@ export async function POST() {
 
   const { data: artist } = await admin
     .from("artists")
-    .select("id, approval_status, bank_code, account_number, account_name, monipay_recipient_code")
+    .select("id, approval_status")
     .eq("id", user.id)
     .single();
+
+  // Bank details live in a RLS-protected table with no anon policy.
+  const { data: payout } = await admin
+    .from("artist_payout_details")
+    .select("bank_code, account_number, account_name, monipay_recipient_code")
+    .eq("artist_id", user.id)
+    .maybeSingle();
 
   if (!artist || artist.approval_status !== "approved") {
     return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   }
-  if (!artist.bank_code || !artist.account_number || !artist.account_name) {
+  if (!payout?.bank_code || !payout.account_number || !payout.account_name) {
     return NextResponse.json(
       {
         error: "Add your payout bank details first.",
@@ -259,18 +266,18 @@ export async function POST() {
       );
     }
 
-    let recipientCode = artist.monipay_recipient_code as string | null;
+    let recipientCode = payout.monipay_recipient_code as string | null;
     if (!recipientCode) {
       const recipient = await monipay.createTransferRecipient({
-        name: artist.account_name,
-        accountNumber: artist.account_number,
-        bankCode: artist.bank_code,
+        name: payout.account_name,
+        accountNumber: payout.account_number,
+        bankCode: payout.bank_code,
       });
       recipientCode = recipient.recipient_code;
       await admin
-        .from("artists")
-        .update({ monipay_recipient_code: recipientCode })
-        .eq("id", user.id);
+        .from("artist_payout_details")
+        .update({ monipay_recipient_code: recipientCode, updated_at: new Date().toISOString() })
+        .eq("artist_id", user.id);
     }
 
     const reference = `withdraw_${crypto.randomUUID()}`;
