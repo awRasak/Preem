@@ -99,7 +99,7 @@ export function FollowButton({
         <span className="text-[11px] text-muted">
           {count === 1 ? "1 follower" : `${count} followers`}
         </span>
-        {error && !askPhone && <p className="text-xs text-[#ff6b6b]">{error}</p>}
+        {error && !askPhone && <p className="text-xs text-[#ff4d6d]">{error}</p>}
       </div>
 
       {askPhone && (
@@ -139,7 +139,7 @@ export function FollowButton({
                   autoFocus
                 />
               </Field>
-              {error && <p className="mb-3 text-sm text-[#ff6b6b]">{error}</p>}
+              {error && <p className="mb-3 text-sm text-[#ff4d6d]">{error}</p>}
               <Button
                 type="submit"
                 variant="primary"

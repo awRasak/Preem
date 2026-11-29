@@ -360,7 +360,7 @@ export function BuyButton({
                     placeholder="123456"
                   />
                 </Field>
-                {otpError && <p className="mb-3 text-sm text-[#ff6b6b]">{otpError}</p>}
+                {otpError && <p className="mb-3 text-sm text-[#ff4d6d]">{otpError}</p>}
                 <div className="flex gap-2">
                   <Button
                     type="button"
@@ -600,7 +600,7 @@ export function BuyButton({
                 </div>
                 )}
                 {error && (
-                  <p className="mb-3 text-sm text-[#ff6b6b] sm:col-span-2 sm:mb-0">{error}</p>
+                  <p className="mb-3 text-sm text-[#ff4d6d] sm:col-span-2 sm:mb-0">{error}</p>
                 )}
                 <div className="sm:col-span-2">
                   <Button

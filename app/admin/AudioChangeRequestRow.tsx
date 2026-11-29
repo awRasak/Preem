@@ -60,7 +60,7 @@ export function AudioChangeRequestRow({
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
         <div className="text-sm font-bold">
           {artistName} <span className="font-normal text-muted">· {dropTitle}</span>
-      {error && <div className="mt-1 text-xs text-[#ff6b6b]">{error}</div>}
+      {error && <div className="mt-1 text-xs text-[#ff4d6d]">{error}</div>}
         </div>
         <div className="text-[11px] text-muted">
           Audio ·{" "}

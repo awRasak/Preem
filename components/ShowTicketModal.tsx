@@ -411,7 +411,7 @@ export function BuyTicketButton({
                   General admission at the door. No refunds once a ticket is issued.
                 </p>
                 {amountKobo < MIN_CHECKOUT_KOBO && (
-                  <p className="mb-4 rounded-lg border border-line bg-surface-2 p-3 text-xs text-[#ff6b6b]">
+                  <p className="mb-4 rounded-lg border border-line bg-surface-2 p-3 text-xs text-[#ff4d6d]">
                     This ticket is priced below the {formatNaira(MIN_CHECKOUT_KOBO)} payment
                     minimum -- the artist needs to raise the price before it can be sold.
                   </p>
@@ -457,7 +457,7 @@ export function BuyTicketButton({
                   )}
                 </Field>
                 </div>
-                {error && <p className="mb-3 text-sm text-[#ff6b6b] sm:col-span-2 sm:mb-0">{error}</p>}
+                {error && <p className="mb-3 text-sm text-[#ff4d6d] sm:col-span-2 sm:mb-0">{error}</p>}
                 <div className="sm:col-span-2">
                   <Button
                     type="submit"

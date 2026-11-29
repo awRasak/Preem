@@ -97,7 +97,7 @@ export function DiscoverLinksForm({ links }: { links: ArtistLink[] }) {
           )}
         </Button>
       </form>
-      {error && <p className="text-sm text-[#ff6b6b]">{error}</p>}
+      {error && <p className="text-sm text-[#ff4d6d]">{error}</p>}
     </>
   );
 }

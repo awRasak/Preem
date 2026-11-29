@@ -52,7 +52,7 @@ export function OwnerControls({
         onClick={handlePlay}
         disabled={isCurrent && loading}
         title={isFailed ? "Playback failed — tap to retry" : undefined}
-        className={`!px-4 !py-2 text-xs ${isFailed ? "!border-[#ff6b6b] !text-[#ff6b6b]" : ""}`}
+        className={`!px-4 !py-2 text-xs ${isFailed ? "!border-[#ff4d6d] !text-[#ff4d6d]" : ""}`}
       >
         {isFailed ? (
           "Playback failed — retry"

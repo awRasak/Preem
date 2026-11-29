@@ -93,7 +93,7 @@ export function GiftRow({
             placeholder={`A personal thank-you to ${fanName}...`}
             className="mb-2"
           />
-          {error && <p className="mb-2 text-sm text-[#ff6b6b]">{error}</p>}
+          {error && <p className="mb-2 text-sm text-[#ff4d6d]">{error}</p>}
           <div className="flex gap-2">
             <Button
               type="button"

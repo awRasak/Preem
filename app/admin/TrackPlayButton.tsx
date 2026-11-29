@@ -50,7 +50,7 @@ export function TrackPlayButton({
         title={failed ? "Couldn't load audio — tap to retry" : undefined}
         className={`inline-flex h-7 w-7 items-center justify-center rounded-full border transition-colors ${
           failed
-            ? "border-[#ff6b6b] text-[#ff6b6b]"
+            ? "border-[#ff4d6d] text-[#ff4d6d]"
             : open
               ? "border-accent bg-accent/10 text-accent"
               : "border-line-strong text-muted hover:text-paper"
@@ -67,7 +67,7 @@ export function TrackPlayButton({
       {open && (
         <span className="mt-1 block min-w-52">
           {failed && !loading ? (
-            <span className="text-[11px] text-[#ff6b6b]">Couldn&apos;t load audio.</span>
+            <span className="text-[11px] text-[#ff4d6d]">Couldn&apos;t load audio.</span>
           ) : url ? (
             <audio controls preload="none" src={url} className="w-full" />
           ) : null}

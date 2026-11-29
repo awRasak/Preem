@@ -33,8 +33,8 @@ function DistributionBadge({ status, streetDate }: { status: string | null; stre
     paid: { label: "Sent to stores", className: "bg-[#8ab4f8]/12 text-[#8ab4f8]" },
     submitted: { label: "In review", className: "bg-[#ffd166]/12 text-[#ffd166]" },
     scheduled: { label: "Processing", className: "bg-[#ffd166]/12 text-[#ffd166]" },
-    rejected: { label: "Needs fixes", className: "bg-[#ff6b6b]/12 text-[#ff6b6b]" },
-    failed: { label: "Failed", className: "bg-[#ff6b6b]/12 text-[#ff6b6b]" },
+    rejected: { label: "Needs fixes", className: "bg-[#ff4d6d]/12 text-[#ff4d6d]" },
+    failed: { label: "Failed", className: "bg-[#ff4d6d]/12 text-[#ff4d6d]" },
   };
   const c = cfg[status] ?? { label: status, className: "bg-surface-2 text-muted" };
   return (

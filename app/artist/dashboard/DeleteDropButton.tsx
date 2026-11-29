@@ -50,7 +50,7 @@ export function DeleteDropButton({
           "Delete"
         )}
       </button>
-      {error && <p className="mt-1 text-xs text-[#ff6b6b]">{error}</p>}
+      {error && <p className="mt-1 text-xs text-[#ff4d6d]">{error}</p>}
       <ConfirmDialog
         open={open}
         title="Delete drop?"

@@ -28,8 +28,8 @@ const STATUS_TONE: Record<string, string> = {
   live: "text-[#34d399]",
   submitted: "text-[#ffd166]",
   scheduled: "text-[#ffd166]",
-  rejected: "text-[#ff6b6b]",
-  failed: "text-[#ff6b6b]",
+  rejected: "text-[#ff4d6d]",
+  failed: "text-[#ff4d6d]",
   not_submitted: "text-muted",
 };
 

@@ -86,7 +86,7 @@ function OrderRow({ order }: { order: OpsOrder }) {
       </p>
       <p className="mt-0.5 truncate text-xs text-muted">{order.address}</p>
       <div className="mt-2 flex items-center gap-2">
-        {error && <span className="text-xs text-[#ff6b6b]">{error}</span>}
+        {error && <span className="text-xs text-[#ff4d6d]">{error}</span>}
         {next && (
           <Button
             variant="outline"

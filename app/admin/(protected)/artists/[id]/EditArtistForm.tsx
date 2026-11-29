@@ -179,7 +179,7 @@ export function EditArtistForm({
         <Input type="text" inputMode="url" value={form.snapchatUrl ?? ""} onChange={(e) => set("snapchatUrl", e.target.value)} placeholder="https://snapchat.com/add/..." />
       </Field>
 
-      {error && <p className="mb-3 text-sm text-[#ff6b6b]">{error}</p>}
+      {error && <p className="mb-3 text-sm text-[#ff4d6d]">{error}</p>}
       {success && <p className="mb-3 text-sm text-[#34d399]">Saved.</p>}
       <Button type="submit" variant="primary" disabled={saving || uploading}>
         {saving ? (

@@ -74,7 +74,7 @@ export default function LoginPage() {
               placeholder="••••••••"
             />
           </Field>
-          {error && <p className="mb-4 text-sm text-[#ff6b6b]">{error}</p>}
+          {error && <p className="mb-4 text-sm text-[#ff4d6d]">{error}</p>}
           <Button
             type="submit"
             variant="primary"

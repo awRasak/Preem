@@ -34,7 +34,7 @@ function statusMeta(status: string) {
   if (status === "pending") {
     return { label: "Pending", dot: "bg-[#f5a524]", text: "text-[#f5c46e]" };
   }
-  return { label: "Failed", dot: "bg-[#ff6b6b]", text: "text-[#ff9a9a]" };
+  return { label: "Failed", dot: "bg-[#ff4d6d]", text: "text-[#ff9a9a]" };
 }
 
 function duplicateKey(t: Transaction) {
@@ -331,7 +331,7 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
           <h2 className="text-sm font-bold text-paper">Reconciliation</h2>
         </div>
         {actionError && (
-          <p className="mb-3 rounded-lg border border-[#ff6b6b]/30 bg-[#ff6b6b]/10 px-3 py-2 text-xs text-[#ff9a9a]">{actionError}</p>
+          <p className="mb-3 rounded-lg border border-[#ff4d6d]/30 bg-[#ff4d6d]/10 px-3 py-2 text-xs text-[#ff9a9a]">{actionError}</p>
         )}
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-xl border border-line bg-surface p-4">

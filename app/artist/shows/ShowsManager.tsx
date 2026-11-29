@@ -309,7 +309,7 @@ export function ShowsManager({ shows, artistId }: { shows: ManagedShow[]; artist
         </div>
       </Field>
       {uploading && <ProgressBar label="Uploading show art" percent={uploadPercent} />}
-      {error && <p className="text-sm text-[#ff6b6b]">{error}</p>}
+      {error && <p className="text-sm text-[#ff4d6d]">{error}</p>}
       <div className="flex gap-2">
         <Button type="button" variant="outline" className="flex-1" onClick={closeForm}>
           Cancel
@@ -331,7 +331,7 @@ export function ShowsManager({ shows, artistId }: { shows: ManagedShow[]; artist
 
   return (
     <div>
-      {error && !adding && !editingId && <p className="mb-3 text-sm text-[#ff6b6b]">{error}</p>}
+      {error && !adding && !editingId && <p className="mb-3 text-sm text-[#ff4d6d]">{error}</p>}
       <div className="rounded-xl border border-line">
         {shows.map((show) => {
           // eslint-disable-next-line react-hooks/purity -- snapshot at render; refreshed on navigation.

@@ -52,7 +52,7 @@ export function ArtistApprovalRow({
         )}
       </td>
       <td className="flex flex-col items-end gap-1 py-3">
-        {error && <span className="text-xs text-[#ff6b6b]">{error}</span>}
+        {error && <span className="text-xs text-[#ff4d6d]">{error}</span>}
         <div className="flex gap-2">
         <Button
           variant="outline"

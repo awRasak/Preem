@@ -138,7 +138,7 @@ export function TrackDetailModal({
           >
             {isFailed ? (
               <span
-                className="flex h-4 w-4 items-center justify-center rounded-full bg-[#ff6b6b] text-[9px] font-bold text-[#1a0d05]"
+                className="flex h-4 w-4 items-center justify-center rounded-full bg-[#ff4d6d] text-[9px] font-bold text-[#1a0d05]"
                 aria-hidden="true"
               >
                 !

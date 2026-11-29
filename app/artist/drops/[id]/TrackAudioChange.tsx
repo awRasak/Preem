@@ -143,7 +143,7 @@ export function TrackAudioChange({
           <p className="text-xs text-muted">
             <span className="font-bold text-paper">Your reason:</span> {pending.reason}
           </p>
-          {error && <p className="mt-1.5 text-xs text-[#ff6b6b]">{error}</p>}
+          {error && <p className="mt-1.5 text-xs text-[#ff4d6d]">{error}</p>}
         </div>
         <Button
           variant="outline"
@@ -198,7 +198,7 @@ export function TrackAudioChange({
           placeholder="e.g. Wrong mix uploaded — this is the final master"
         />
       </Field>
-      {error && <p className="mb-2 text-xs text-[#ff6b6b]">{error}</p>}
+      {error && <p className="mb-2 text-xs text-[#ff4d6d]">{error}</p>}
       {submitting && (
         <ProgressBar label="Uploading replacement audio" percent={progress} />
       )}

@@ -433,7 +433,7 @@ export function MerchBuyModal({
                   )}
                 </Field>
                 </div>
-                {error && <p className="mb-3 text-sm text-[#ff6b6b] sm:col-span-2 sm:mb-0">{error}</p>}
+                {error && <p className="mb-3 text-sm text-[#ff4d6d] sm:col-span-2 sm:mb-0">{error}</p>}
                 <div className="sm:col-span-2">
                   <div className="mb-3 rounded-lg border border-line bg-surface-2 p-3 text-sm">
                     <div className="flex justify-between gap-2">

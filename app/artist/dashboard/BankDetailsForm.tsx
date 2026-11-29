@@ -101,7 +101,7 @@ export function BankDetailsForm({
             maxLength={10}
           />
         </Field>
-        {error && <p className="mb-3 text-sm text-[#ff6b6b]">{error}</p>}
+        {error && <p className="mb-3 text-sm text-[#ff4d6d]">{error}</p>}
         {success && <p className="mb-3 text-sm text-[#34d399]">{success}</p>}
         <Button type="submit" variant="outline" disabled={loading}>
           {loading ? (

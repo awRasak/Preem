@@ -323,7 +323,7 @@ export function AdminDropWizard({
             {progress && (
               <ProgressBar label={progress.label} percent={progress.percent} />
             )}
-            {error && <p className="mt-4 text-sm text-[#ff6b6b]">{error}</p>}
+            {error && <p className="mt-4 text-sm text-[#ff4d6d]">{error}</p>}
           </div>
           {step !== 4 && (
             <div className="hidden lg:block">

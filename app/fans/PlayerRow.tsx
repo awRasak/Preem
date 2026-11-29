@@ -83,7 +83,7 @@ export function PlayerRow({
         >
           {isFailed ? (
             <span
-              className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#ff6b6b] text-[8px] font-bold text-[#1a0d05]"
+              className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#ff4d6d] text-[8px] font-bold text-[#1a0d05]"
               aria-hidden="true"
             >
               !

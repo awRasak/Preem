@@ -266,7 +266,7 @@ export function PlayerBar() {
           )}
 
           {error && (
-            <span className="text-xs text-[#ff6b6b]">Playback failed</span>
+            <span className="text-xs text-[#ff4d6d]">Playback failed</span>
           )}
         </div>
 

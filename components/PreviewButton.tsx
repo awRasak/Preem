@@ -99,7 +99,7 @@ export function PreviewButton({
     >
       {isFailed ? (
         <span
-          className={`flex items-center justify-center rounded-full bg-[#ff6b6b] font-bold text-[#1a0d05] ${iconClassName}`}
+          className={`flex items-center justify-center rounded-full bg-[#ff4d6d] font-bold text-[#1a0d05] ${iconClassName}`}
           style={{ fontSize: "0.625em" }}
           aria-hidden="true"
         >

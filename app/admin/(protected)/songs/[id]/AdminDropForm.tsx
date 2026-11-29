@@ -173,7 +173,7 @@ export function AdminDropForm({ dropId, initial, artistName, salesCount, tracks 
           Exclusive (no public release date)
         </label>
 
-        {error && <p className="text-sm text-[#ff6b6b]">{error}</p>}
+        {error && <p className="text-sm text-[#ff4d6d]">{error}</p>}
         {success && <p className="text-sm text-[#34d399]">Saved.</p>}
 
         <div className="flex flex-wrap gap-2">
@@ -183,7 +183,7 @@ export function AdminDropForm({ dropId, initial, artistName, salesCount, tracks 
           <Button type="button" variant="outline" onClick={() => ask("status")} disabled={saving}>
             Change status
           </Button>
-          <Button type="button" variant="outline" className="text-[#ff6b6b]" onClick={() => ask("delete")} disabled={saving}>
+          <Button type="button" variant="outline" className="text-[#ff4d6d]" onClick={() => ask("delete")} disabled={saving}>
             {salesCount > 0 ? "Delete / Archive" : "Delete"}
           </Button>
         </div>

@@ -106,7 +106,7 @@ export function ReportProblemButton({
                     placeholder="I paid but don't see my track..."
                   />
                 </Field>
-                {error && <p className="mb-3 text-sm text-[#ff6b6b]">{error}</p>}
+                {error && <p className="mb-3 text-sm text-[#ff4d6d]">{error}</p>}
                 <div className="flex gap-2">
                   <Button
                     type="button"

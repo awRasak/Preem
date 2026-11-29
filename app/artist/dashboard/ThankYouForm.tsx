@@ -162,7 +162,7 @@ export function ThankYouForm({
         )}
       </div>
 
-      {error && <p className="mb-3 text-sm text-[#ff6b6b]">{error}</p>}
+      {error && <p className="mb-3 text-sm text-[#ff4d6d]">{error}</p>}
       {success && <p className="mb-3 text-sm text-[#34d399]">Saved.</p>}
       {uploading && (
         <ProgressBar label="Uploading media" percent={uploadPercent} />

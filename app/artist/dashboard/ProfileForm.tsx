@@ -235,7 +235,7 @@ export function ProfileForm({
             placeholder="https://snapchat.com/add/..."
           />
         </Field>
-        {error && <p className="mb-3 text-sm text-[#ff6b6b]">{error}</p>}
+        {error && <p className="mb-3 text-sm text-[#ff4d6d]">{error}</p>}
         {success && <p className="mb-3 text-sm text-[#34d399]">Saved.</p>}
         <Button type="submit" variant="outline" disabled={saving || uploading}>
           {saving ? (

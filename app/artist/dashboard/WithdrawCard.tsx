@@ -87,7 +87,7 @@ export function WithdrawCard({
               </Button>
             </div>
           </div>
-          {error && <p className="mt-2 text-sm text-[#ff6b6b]">{error}</p>}
+          {error && <p className="mt-2 text-sm text-[#ff4d6d]">{error}</p>}
         </div>
       ) : (
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -108,7 +108,7 @@ export function WithdrawCard({
               Withdraw {formatNaira(availableKobo)}
             </Button>
           </div>
-          {error && <p className="mt-2 text-sm text-[#ff6b6b]">{error}</p>}
+          {error && <p className="mt-2 text-sm text-[#ff4d6d]">{error}</p>}
         </div>
       )}
 

@@ -84,7 +84,7 @@ export function PreSaveButton({
           placeholder="you@email.com"
         />
       </Field>
-      {error && <p className="mb-4 text-sm text-[#ff6b6b]">{error}</p>}
+      {error && <p className="mb-4 text-sm text-[#ff4d6d]">{error}</p>}
       <Button type="submit" variant="primary" className="w-full" disabled={loading}>
         {loading ? "Pre-saving…" : "Pre-save"}
       </Button>

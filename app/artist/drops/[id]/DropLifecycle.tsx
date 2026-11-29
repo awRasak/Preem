@@ -88,7 +88,7 @@ export function DropLifecycle({ dropId, dropTitle, status, hasSales, isExclusive
         Current status: <span className="font-bold text-paper">{status}</span>
         {isExclusive && " · Exclusive"}
       </p>
-      {error && <p className="mb-3 text-sm text-[#ff6b6b]">{error}</p>}
+      {error && <p className="mb-3 text-sm text-[#ff4d6d]">{error}</p>}
       <div className="flex flex-wrap gap-2">
         {status === "published" && (
           <Button variant="outline" className="!px-3 !py-1.5 text-xs" onClick={() => ask("unpublish")} disabled={busy}>
@@ -105,7 +105,7 @@ export function DropLifecycle({ dropId, dropTitle, status, hasSales, isExclusive
             Restore to draft
           </Button>
         )}
-        <Button variant="outline" className="!px-3 !py-1.5 text-xs text-[#ff6b6b]" onClick={() => ask("delete")} disabled={busy}>
+        <Button variant="outline" className="!px-3 !py-1.5 text-xs text-[#ff4d6d]" onClick={() => ask("delete")} disabled={busy}>
           Delete
         </Button>
         <Link

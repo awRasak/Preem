@@ -53,7 +53,7 @@ export function FeatureButton({
         {busy ? "…" : isFeatured ? "★ Featured" : "☆ Feature"}
       </button>
       {error && (
-        <p className="text-[11px] text-[#ff6b6b]">Couldn&apos;t save.</p>
+        <p className="text-[11px] text-[#ff4d6d]">Couldn&apos;t save.</p>
       )}
     </div>
   );

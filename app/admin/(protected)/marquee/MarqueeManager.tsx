@@ -92,7 +92,7 @@ export function MarqueeManager() {
         </div>
       </div>
 
-      {error && <p className="mb-4 text-sm text-[#ff6b6b]">{error}</p>}
+      {error && <p className="mb-4 text-sm text-[#ff4d6d]">{error}</p>}
 
       {loading ? (
         <p className="text-sm text-muted">Loading…</p>

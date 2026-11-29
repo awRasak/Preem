@@ -190,7 +190,7 @@ export function NewMerchForm({ artists }: { artists: Artist[] }) {
           <option value="published">Published</option>
         </select>
       </Field>
-      {error && <p className="text-sm text-[#ff6b6b]">{error}</p>}
+      {error && <p className="text-sm text-[#ff4d6d]">{error}</p>}
       <div className="flex gap-2">
         <Button type="button" variant="outline" className="flex-1" onClick={() => router.push("/admin/merch")}>
           Cancel

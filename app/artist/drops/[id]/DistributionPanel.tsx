@@ -189,12 +189,12 @@ export function DistributionPanel({
       )}
 
       {job?.status === "rejected" && job.rejection_reason && (
-        <p className="mt-2 text-xs text-[#ff6b6b]">Provider notes: {job.rejection_reason}</p>
+        <p className="mt-2 text-xs text-[#ff4d6d]">Provider notes: {job.rejection_reason}</p>
       )}
       {job?.status === "failed" && job.last_error && (
-        <p className="mt-2 text-xs text-[#ff6b6b]">{job.last_error}</p>
+        <p className="mt-2 text-xs text-[#ff4d6d]">{job.last_error}</p>
       )}
-      {error && <p className="mt-2 text-xs text-[#ff6b6b]">{error}</p>}
+      {error && <p className="mt-2 text-xs text-[#ff4d6d]">{error}</p>}
       {warning && <p className="mt-2 text-xs text-[#ffd166]">{warning}</p>}
 
       {locked && (

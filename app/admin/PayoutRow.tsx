@@ -46,7 +46,7 @@ export function PayoutRow({
         {formatNaira(balanceKobo)}
       </td>
       <td className="py-3 text-right">
-        {error && <span className="mr-3 text-xs text-[#ff6b6b]">{error}</span>}
+        {error && <span className="mr-3 text-xs text-[#ff4d6d]">{error}</span>}
         <Button
           variant="primary"
           disabled={loading || balanceKobo <= 0 || !hasBankDetails}

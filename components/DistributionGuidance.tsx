@@ -78,7 +78,7 @@ export function DistributionGuidance({ dropId }: { dropId: string }) {
           already have it keep it.
         </p>
 
-        {error && <p className="mb-3 text-xs text-[#ff6b6b]">{error}</p>}
+        {error && <p className="mb-3 text-xs text-[#ff4d6d]">{error}</p>}
 
         <div className="mb-4">
           <Button onClick={handleDistributeNow} disabled={loading}>

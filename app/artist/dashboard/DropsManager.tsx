@@ -118,7 +118,7 @@ export function DropsManager({ drops }: { drops: ManagedDrop[] }) {
                   type="button"
                   onClick={() => deleteDrops([...selected])}
                   disabled={deleting}
-                  className="rounded-full bg-[#ff6b6b] px-3 py-1.5 text-xs font-bold text-[#2a0a0a] disabled:opacity-50"
+                  className="rounded-full bg-[#ff4d6d] px-3 py-1.5 text-xs font-bold text-[#2a0a0a] disabled:opacity-50"
                 >
                   {deleting ? (
                     <span className="inline-flex items-center gap-1.5">
@@ -203,7 +203,7 @@ export function DropsManager({ drops }: { drops: ManagedDrop[] }) {
                   onClick={() => deleteDrops([drop.id])}
                   disabled={deleting}
                   aria-label={`Delete ${drop.title}`}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-[#ff6b6b] disabled:opacity-50"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-[#ff4d6d] disabled:opacity-50"
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-4 w-4">
                     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-7M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" strokeLinecap="round" strokeLinejoin="round" />
@@ -225,7 +225,7 @@ export function DropsManager({ drops }: { drops: ManagedDrop[] }) {
         </button>
       )}
 
-      {error && <p className="mt-3 text-sm text-[#ff6b6b]">{error}</p>}
+      {error && <p className="mt-3 text-sm text-[#ff4d6d]">{error}</p>}
 
       <ConfirmDialog
         open={pendingIds !== null}

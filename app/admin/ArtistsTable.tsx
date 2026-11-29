@@ -161,7 +161,7 @@ export function ArtistsTable({ artists }: { artists: AdminArtist[] }) {
           >
             Clear
           </button>
-          {bulkError && <p className="text-xs text-[#ff6b6b]">{bulkError}</p>}
+          {bulkError && <p className="text-xs text-[#ff4d6d]">{bulkError}</p>}
         </div>
       )}
 

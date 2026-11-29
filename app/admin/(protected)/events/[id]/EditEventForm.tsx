@@ -490,7 +490,7 @@ export function EditEventForm({
                     <button
                       type="button"
                       onClick={() => removeTime(i)}
-                      className="text-muted hover:text-[#ff6b6b]"
+                      className="text-muted hover:text-[#ff4d6d]"
                     >
                       x
                     </button>
@@ -567,7 +567,7 @@ export function EditEventForm({
                     <button
                       type="button"
                       onClick={() => removeTier(i)}
-                      className="text-muted hover:text-[#ff6b6b]"
+                      className="text-muted hover:text-[#ff4d6d]"
                     >
                       x
                     </button>
@@ -644,7 +644,7 @@ export function EditEventForm({
         <Field label="Description">
           <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="What should fans expect?" />
         </Field>
-        {error && <p className="text-sm text-[#ff6b6b]">{error}</p>}
+        {error && <p className="text-sm text-[#ff4d6d]">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={() => router.push("/admin/events")}>
             Cancel
@@ -663,7 +663,7 @@ export function EditEventForm({
               Cancel event
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={handleDelete} disabled={saving} className="text-[#ff6b6b]">
+          <Button type="button" variant="outline" onClick={handleDelete} disabled={saving} className="text-[#ff4d6d]">
             Delete
           </Button>
         </div>

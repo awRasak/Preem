@@ -124,7 +124,7 @@ export function TrackSplitManager({
               setSaved(false);
             }}
           />
-          {error && <p className="mt-3 text-sm text-[#ff6b6b]">{error}</p>}
+          {error && <p className="mt-3 text-sm text-[#ff4d6d]">{error}</p>}
           {saved && <p className="mt-3 text-sm text-[#34d399]">Saved -- future payouts use this sheet.</p>}
           <Button onClick={handleSave} disabled={saving} className="mt-3">
             {saving ? (
