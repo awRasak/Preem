@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { detectPlatform, fetchOEmbed } from "@/lib/oembed";
-import { sendNewArtistSignupEmail } from "@/lib/email";
 import { parseBody } from "@/lib/http";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { ARTIST_NAME_TAKEN, isArtistNameTaken } from "@/lib/artist-name";
@@ -39,9 +37,9 @@ export async function POST(req: Request) {
 
   // Email ownership MUST be proven before this account is an approved artist.
   // Creating it unconfirmed means no session (and therefore no access to
-  // guest purchases matched by email) until the artist clicks Supabase's
-  // confirmation link. /api/artist/finish-signup grants the role after that.
-  const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/+$/, "");
+  // guest purchases matched by email) until the artist confirms via the link
+  // Supabase sends. Signing in then calls /api/artist/finish-signup, which is
+  // the only place that grants the artist role and approved status.
   const { data: created, error: createError } =
     await supabase.auth.admin.createUser({
       email,

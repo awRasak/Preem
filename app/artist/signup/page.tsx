@@ -19,13 +19,16 @@ export default function ArtistSignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
-  const [finishing, setFinishing] = useState(false);
+  const [finishing, setFinishing] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("confirmed") === "1",
+  );
 
   // Supabase's confirmation link lands back here with a session. Finish the
   // signup now that email ownership is proven.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("confirmed") !== "1") return;
-    setFinishing(true);
     fetch("/api/artist/finish-signup", { method: "POST" })
       .then(async (res) => {
         const body = await res.json();
@@ -91,7 +94,7 @@ export default function ArtistSignupPage() {
               {finishing
                 ? "Confirming your email and setting up your profile…"
                 : confirmationEmail
-                  ? `We sent a confirmation link to ${confirmationEmail}. Open it to finish setting up your artist profile.`
+                  ? `We sent a confirmation link to ${confirmationEmail}. Open it, then sign in to finish setting up your artist profile.`
                   : "Your artist profile is ready."}
             </p>
             <p className="text-xs text-muted">
