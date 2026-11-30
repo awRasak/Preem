@@ -40,6 +40,10 @@ export type ReleaseHandle = {
 
 export type AssetUpload = {
   uploadUrl: string;
+  // Storage object key returned by the provider. Uploading the bytes is only
+  // half the job: the provider also needs this path attached to the release /
+  // track before it will treat the asset as present.
+  path: string;
 };
 
 // One release's earnings for one reporting month, normalised to the
@@ -57,11 +61,15 @@ export interface DistributionProvider {
   readonly name: string;
   createRelease(input: ReleaseInput): Promise<{ externalId: string }>;
   artworkUploadUrl(externalId: string): Promise<AssetUpload>;
+  // Attach the uploaded object key to the release (Tunearo QC checks this).
+  attachArtwork(externalId: string, path: string): Promise<void>;
   addTrack(
     externalId: string,
     track: ReleaseInput["tracks"][number],
   ): Promise<{ trackId: string; isrc?: string }>;
   audioUploadUrl(externalId: string, trackId: string): Promise<AssetUpload>;
+  // Attach the uploaded object key to the track (Tunearo QC checks this).
+  attachAudio(externalId: string, trackId: string, path: string): Promise<void>;
   submit(externalId: string): Promise<void>;
   status(externalId: string): Promise<ReleaseHandle>;
   // Provider-reported earnings for one release in one month.

@@ -149,11 +149,21 @@ export const tunearoProvider: DistributionProvider = {
   },
 
   async artworkUploadUrl(externalId: string): Promise<AssetUpload> {
-    const body = await tunearoFetch<{ upload_url: string }>(
+    const body = await tunearoFetch<{ upload_url: string; path: string }>(
       `/releases/${encodeURIComponent(externalId)}/artwork-upload-url`,
       { method: "POST" },
     );
-    return { uploadUrl: body.upload_url };
+    return { uploadUrl: body.upload_url, path: body.path };
+  },
+
+  // The signed PUT only writes the object to Tunearo's storage bucket. The
+  // release record needs its cover_artwork_url set explicitly or QC rejects
+  // it as "Artwork is missing" (confirmed against the live API).
+  async attachArtwork(externalId: string, path: string): Promise<void> {
+    await tunearoFetch(`/releases/${encodeURIComponent(externalId)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ cover_artwork_url: path }),
+    });
   },
 
   async addTrack(externalId: string, track: ReleaseInput["tracks"][number]) {
@@ -176,11 +186,21 @@ export const tunearoProvider: DistributionProvider = {
   },
 
   async audioUploadUrl(externalId: string, trackId: string): Promise<AssetUpload> {
-    const body = await tunearoFetch<{ upload_url: string }>(
+    const body = await tunearoFetch<{ upload_url: string; path: string }>(
       `/releases/${encodeURIComponent(externalId)}/tracks/${encodeURIComponent(trackId)}/audio-upload-url`,
       { method: "POST" },
     );
-    return { uploadUrl: body.upload_url };
+    return { uploadUrl: body.upload_url, path: body.path };
+  },
+
+  // Tunearo's own upload response advertises this as `next_step`: after the
+  // signed PUT, POST the object key to /audio-complete so the track's
+  // audio_file_url is set. Skipping it makes QC report "Audio missing".
+  async attachAudio(externalId: string, trackId: string, path: string): Promise<void> {
+    await tunearoFetch(
+      `/releases/${encodeURIComponent(externalId)}/tracks/${encodeURIComponent(trackId)}/audio-complete`,
+      { method: "POST", body: JSON.stringify({ path }) },
+    );
   },
 
   async submit(externalId: string): Promise<void> {

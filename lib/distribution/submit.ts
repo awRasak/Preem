@@ -68,7 +68,7 @@ export async function submitDropForDistribution({
 
   const art = await artworkBytes();
   if (art?.stream) {
-    const { uploadUrl } = await provider.artworkUploadUrl(release.externalId);
+    const { uploadUrl, path } = await provider.artworkUploadUrl(release.externalId);
     const put = await fetch(uploadUrl, {
       method: "PUT",
       headers: { "Content-Type": contentTypeFor(art.path, "artwork") },
@@ -80,6 +80,9 @@ export async function submitDropForDistribution({
     if (!put.ok) {
       throw new Error(`Artwork upload failed: ${put.status}`);
     }
+    // Bytes in storage aren't enough — the provider must be told which object
+    // key is the cover, or QC rejects the release as "Artwork is missing".
+    await provider.attachArtwork(release.externalId, path);
   }
 
   for (const track of tracks) {
@@ -95,7 +98,7 @@ export async function submitDropForDistribution({
     if (!audio?.stream) {
       throw new Error(`Missing audio for "${track.title}".`);
     }
-    const { uploadUrl } = await provider.audioUploadUrl(release.externalId, trackId);
+    const { uploadUrl, path } = await provider.audioUploadUrl(release.externalId, trackId);
     const put = await fetch(uploadUrl, {
       method: "PUT",
       headers: { "Content-Type": contentTypeFor(audio.path, "audio") },
@@ -107,6 +110,9 @@ export async function submitDropForDistribution({
     if (!put.ok) {
       throw new Error(`Audio upload failed for "${track.title}": ${put.status}`);
     }
+    // Same as artwork: the signed PUT writes bytes, this call registers them
+    // on the track. Without it QC reports "Audio missing".
+    await provider.attachAudio(release.externalId, trackId, path);
   }
 
   await provider.submit(release.externalId);
@@ -185,7 +191,12 @@ export async function submitDropJob({
     .select("id, status, external_id, street_date, upc, updated_at")
     .eq("drop_id", dropId)
     .maybeSingle();
-  if (existing && existing.status !== "not_submitted" && existing.status !== "failed") {
+  if (
+    existing &&
+    existing.status !== "not_submitted" &&
+    existing.status !== "failed" &&
+    existing.status !== "rejected"
+  ) {
     const stale =
       existing.status === "scheduled" &&
       Date.now() - new Date(existing.updated_at).getTime() > STALE_SCHEDULED_MS;
