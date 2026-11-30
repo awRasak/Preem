@@ -2,6 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { sendDistributionUnlockReceiptEmail } from "@/lib/email";
 import { formatNaira } from "@/lib/format";
+import { reserveDistributionFunds } from "./credits";
+import { DISTRIB_PER_TRACK_USD } from "./pricing";
+
+export { DISTRIB_PER_TRACK_USD } from "./pricing";
 
 // Tunearo bills $0.50 per submitted track. Two ways to earn distribution,
 // both priced off the live ngn_per_usd in platform settings:
@@ -11,7 +15,6 @@ import { formatNaira } from "@/lib/format";
 //  - Sales threshold: the drop sales volume at which Preem's own drop
 //    commission alone would have covered the cost (cost / commission),
 //    rounded up to clean 500-naira steps. Sold-out artists distribute free.
-export const DISTRIB_PER_TRACK_USD = 0.5;
 const STEP_KOBO = 50_000; // 500 naira
 
 export function perTrackPriceKobo(ngnPerUsd: number): number {
@@ -147,6 +150,31 @@ export async function markDistributionUnlockSuccess(
       .single();
     return current ?? null;
   }
+
+  // Ring-fence the distributor's cost the moment the unlock lands. The cash
+  // stays in Preem's gateway balance, but the ledger now records that it is
+  // not artist payout money. Ledger errors are logged, never fatal here.
+  (async () => {
+    try {
+      const [{ count: trackCount }, settings] = await Promise.all([
+        supabase
+          .from("drop_tracks")
+          .select("id", { count: "exact", head: true })
+          .eq("drop_id", unlock.drop_id)
+          .not("audio_file_path", "is", null),
+        getPlatformSettings(supabase),
+      ]);
+      await reserveDistributionFunds({
+        admin: supabase,
+        dropId: unlock.drop_id,
+        source: "paid",
+        trackCount: trackCount ?? 1,
+        ngnPerUsd: settings.ngnPerUsd,
+      });
+    } catch (err) {
+      console.error("distribution reserve after unlock failed:", err);
+    }
+  })();
 
   // Fire-and-forget receipt email to the artist who paid the unlock.
   (async () => {

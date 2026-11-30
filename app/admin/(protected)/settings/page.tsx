@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { getDistributionCreditBalance } from "@/lib/distribution/credits";
 import { PlatformSettingsForm } from "../../PlatformSettingsForm";
+import { DistributionCredits } from "@/components/DistributionCredits";
 
 export const revalidate = 0;
 
 export default async function AdminSettingsPage() {
   const supabase = await createClient();
   const settings = await getPlatformSettings(supabase);
+  const creditBalance = await getDistributionCreditBalance(createAdminClient());
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8">
@@ -26,6 +30,7 @@ export default async function AdminSettingsPage() {
         ngnPerUsd={settings.ngnPerUsd}
         rightsHolderName={settings.rightsHolderName}
       />
+      <DistributionCredits balance={creditBalance} ngnPerUsd={settings.ngnPerUsd} />
     </main>
   );
 }

@@ -10,6 +10,10 @@ import {
 } from "./mapper";
 import { distributionEligibility, type DistributionEligibility } from "./unlock";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import {
+  recordDistributionSpend,
+  reserveDistributionFunds,
+} from "./credits";
 
 function contentTypeFor(path: string, fallback: string): string {
   const ext = path.split("?")[0].split(".").pop()?.toLowerCase();
@@ -247,13 +251,23 @@ export async function submitDropJob({
     };
   }
 
+  // Backfill the reserve for drops paid/sold before the ledger existed, and
+  // cover sales-qualified drops at the moment they are submitted. The unique
+  // reserve:<drop_id> key stops a drop that did both from being counted twice.
+  const settings = await getPlatformSettings(admin);
+  await reserveDistributionFunds({
+    admin,
+    dropId,
+    source: eligibility.by === "paid" ? "paid" : "sales",
+    trackCount: tracks.length,
+    ngnPerUsd: settings.ngnPerUsd,
+  });
+
   const streetDate = streetDateFor(drop.window_end, streetDateOverride);
   const warning =
     leadTimeDays(streetDate) < LEAD_TIME_WARN_DAYS
       ? `Street date is ${leadTimeDays(streetDate)} day(s) out -- some stores (notably Boomplay) can take ~2 weeks to ingest, so they may go live late.`
       : null;
-
-  const settings = await getPlatformSettings(admin);
 
   const { data: job } = await admin
     .from("distribution_jobs")
@@ -339,6 +353,13 @@ export async function submitDropJob({
       .eq("id", job.id)
       .select("id, status, external_id, street_date, upc")
       .single();
+
+    await recordDistributionSpend({
+      admin,
+      dropId,
+      jobId: job.id,
+      trackCount: tracks.length,
+    });
 
     return { ok: true, job: updated as DistributionJobRow, warning };
   } catch (err) {
