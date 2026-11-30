@@ -50,10 +50,10 @@ export function ArtistShell({
         <div className="flex items-center gap-8">
           <Link href="/" className="block">
             <Image
-              src="/preem-logo.png"
+              src="/preem-logo.svg"
               alt="Preem"
-              width={1600}
-              height={378}
+              width={1281}
+              height={303}
               className="h-6 w-auto"
               priority
             />
@@ -95,10 +95,10 @@ export function ArtistShell({
       <nav className="flex items-center justify-between border-b border-line px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:hidden">
         <Link href="/" className="block">
           <Image
-            src="/preem-logo.png"
+            src="/preem-logo.svg"
             alt="Preem"
-            width={1600}
-            height={378}
+            width={1281}
+            height={303}
             className="h-6 w-auto"
             priority
           />

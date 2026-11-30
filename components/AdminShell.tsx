@@ -105,10 +105,10 @@ export function AdminShell({
       <aside className="sticky top-0 hidden h-dvh w-60 flex-shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-surface px-4 py-5 sm:flex xl:h-[calc(100dvh/var(--app-zoom))] lg:w-64">
         <Link href="/" className="mb-6 block px-2">
           <Image
-            src="/preem-logo.png"
+            src="/preem-logo.svg"
             alt="Preem"
-            width={1600}
-            height={378}
+            width={1281}
+            height={303}
             className="h-6 w-auto"
             priority
           />
@@ -167,10 +167,10 @@ export function AdminShell({
         <nav className="flex items-center justify-between border-b border-line px-5 py-3 sm:hidden">
           <Link href="/" className="block">
             <Image
-              src="/preem-logo.png"
+              src="/preem-logo.svg"
               alt="Preem"
-              width={1600}
-              height={378}
+              width={1281}
+              height={303}
               className="h-6 w-auto"
               priority
             />
