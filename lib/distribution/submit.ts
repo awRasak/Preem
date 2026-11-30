@@ -15,6 +15,27 @@ import {
   reserveDistributionFunds,
 } from "./credits";
 
+async function withTimeout<T>(
+  work: Promise<T>,
+  ms: number,
+  label: string,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`${label} timed out after ${ms}ms`)),
+          ms,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 function contentTypeFor(path: string, fallback: string): string {
   const ext = path.split("?")[0].split(".").pop()?.toLowerCase();
   if (fallback === "artwork") {
@@ -23,6 +44,9 @@ function contentTypeFor(path: string, fallback: string): string {
     return "image/jpeg";
   }
   if (ext === "mp3") return "audio/mpeg";
+  // Tunearo's signed audio PUT stalls on application/octet-stream for .m4a.
+  if (ext === "m4a" || ext === "mp4") return "audio/mp4";
+  if (ext === "aac") return "audio/aac";
   if (ext === "flac") return "audio/flac";
   if (ext === "wav") return "audio/wav";
   return "application/octet-stream";
@@ -302,8 +326,12 @@ export async function submitDropJob({
       tracks,
       artworkBytes: async () => {
         if (!drop.artwork_path) return null;
-        // artwork_path is a public URL (stored at wizard upload time).
-        const res = await fetch(drop.artwork_path);
+        // artwork_path is a public URL (stored at wizard upload time). Bound
+        // this fetch too: a stalled origin otherwise leaves the job stranded
+        // in "scheduled" until the stale-job guard eventually expires.
+        const res = await fetch(drop.artwork_path, {
+          signal: AbortSignal.timeout(30_000),
+        });
         if (!res.ok || !res.body) return null;
         // Hand fetch a fresh stream we own, not the Response's own body:
         // passing res.body straight through can leave it locked/disturbed
@@ -321,9 +349,11 @@ export async function submitDropJob({
       },
       audioBytesFor: async (track) => {
         if (!track.audio_file_path) return null;
-        const { data, error } = await admin.storage
-          .from("audio")
-          .download(track.audio_file_path);
+        const { data, error } = await withTimeout(
+          admin.storage.from("audio").download(track.audio_file_path),
+          120_000,
+          `Audio download for "${track.title}"`,
+        );
         if (error || !data) return null;
         return { stream: data.stream(), path: track.audio_file_path };
       },
