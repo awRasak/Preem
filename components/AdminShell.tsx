@@ -107,8 +107,8 @@ export function AdminShell({
           <Image
             src="/preem-logo.png"
             alt="Preem"
-            width={2548}
-            height={633}
+            width={1600}
+            height={378}
             className="h-6 w-auto"
             priority
           />
@@ -169,8 +169,8 @@ export function AdminShell({
             <Image
               src="/preem-logo.png"
               alt="Preem"
-              width={2548}
-              height={633}
+              width={1600}
+              height={378}
               className="h-6 w-auto"
               priority
             />
