@@ -103,7 +103,7 @@ export function ShareDropButton({
                 readOnly
                 value={url}
                 onFocus={(e) => e.currentTarget.select()}
-                className="min-w-0 flex-1 truncate rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs text-muted focus:outline-none"
+                className="min-w-0 flex-1 truncate rounded-lg border border-input-border bg-surface-2 px-3 py-2 text-xs text-muted"
               />
               <button
                 type="button"
@@ -142,8 +142,7 @@ export function ShareDropButton({
             />
             <div
               data-share-sheet
-              className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-line bg-surface px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2"
-              style={{ animation: "sheet-up 0.25s ease-out" }}
+              className="sheet-up absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-line bg-surface px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2"
             >
               <div
                 className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-strong"
@@ -155,7 +154,7 @@ export function ShareDropButton({
                   readOnly
                   value={url}
                   onFocus={(e) => e.currentTarget.select()}
-                  className="min-w-0 flex-1 truncate rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-sm text-muted focus:outline-none"
+                  className="min-w-0 flex-1 truncate rounded-lg border border-input-border bg-surface-2 px-3 py-2.5 text-sm text-muted"
                 />
                 <button
                   type="button"

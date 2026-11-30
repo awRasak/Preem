@@ -31,7 +31,10 @@ function Track() {
 export function MarqueeTicker() {
   return (
     <div className="scroll-fade-x marquee-hover-pause overflow-hidden border-y border-line py-4">
-      <div className="marquee-track flex w-max" style={{ animation: "marquee 22s linear infinite" }}>
+      <div
+        className="marquee-track flex w-max"
+        style={{ "--marquee-duration": "22s" } as React.CSSProperties}
+      >
         <Track />
         <Track />
       </div>

@@ -655,7 +655,7 @@ function EqBars() {
       {[0, 1, 2].map((i) => (
         <span
           key={i}
-          className="w-[3px] animate-pulse rounded-sm bg-accent"
+          className="w-[3px] motion-safe:animate-pulse rounded-sm bg-accent"
           style={{ height: `${[60, 100, 40][i]}%`, animationDelay: `${i * 150}ms` }}
         />
       ))}

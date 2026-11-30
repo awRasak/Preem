@@ -25,7 +25,7 @@ export function Spinner({
     <span
       role="status"
       aria-label={label ?? "Loading"}
-      className={`inline-block animate-spin rounded-full border-2 border-line-strong ${dims} ${
+      className={`inline-block motion-safe:animate-spin rounded-full border-2 border-line-strong ${dims} ${
         tone === "accent" ? "border-t-accent" : "border-t-current"
       }`}
     />
@@ -53,7 +53,7 @@ export function ProgressBar({
             style={{ width: `${percent}%` }}
           />
         ) : (
-          <div className="h-full w-full animate-pulse rounded-full bg-paper/40" />
+          <div className="h-full w-full motion-safe:animate-pulse rounded-full bg-paper/40" />
         )}
       </div>
     </div>

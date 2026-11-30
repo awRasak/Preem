@@ -146,7 +146,7 @@ export function AdminShell({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search…"
-                className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 pr-8 text-sm text-paper placeholder:text-muted focus:border-line-strong focus:outline-none"
+                className="w-full rounded-lg border border-input-border bg-surface-2 px-3 py-2 pr-8 text-sm text-paper placeholder:text-muted focus:border-accent"
               />
               <button
                 type="submit"
@@ -189,7 +189,7 @@ export function AdminShell({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search…"
-            className="flex-1 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-paper placeholder:text-muted focus:border-line-strong focus:outline-none"
+            className="flex-1 rounded-lg border border-input-border bg-surface-2 px-3 py-2 text-sm text-paper placeholder:text-muted focus:border-accent"
           />
           <button
             type="submit"

@@ -59,7 +59,7 @@ export function HowItWorksSteps() {
               transform: revealed ? "translateY(0)" : "translateY(16px)",
             }}
           >
-            <div className="relative h-20 w-20 transition-transform duration-200 ease-out group-hover:scale-110">
+            <div className="relative h-20 w-20 transition-transform duration-200 ease-out motion-safe:[@media(hover:hover)]:group-hover:scale-110">
               <Image
                 src={s.icon}
                 alt={`Step ${s.step}`}

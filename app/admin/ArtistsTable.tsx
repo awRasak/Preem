@@ -124,7 +124,7 @@ export function ArtistsTable({ artists }: { artists: AdminArtist[] }) {
           value={query}
           onChange={(e) => handleQueryChange(e.target.value)}
           placeholder="Search by name, status, or profile link"
-          className="w-full flex-1 rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-base text-paper placeholder:text-muted focus:border-line-strong focus:outline-none sm:max-w-sm"
+          className="w-full flex-1 rounded-lg border border-input-border bg-surface-2 px-3 py-2.5 text-base text-paper placeholder:text-muted focus:border-accent sm:max-w-sm"
         />
         <Button
           variant="outline"

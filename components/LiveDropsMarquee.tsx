@@ -29,7 +29,11 @@ function Track({ items }: { items: MarqueeItem[] }) {
 export function LiveDropsMarquee({ items }: { items: MarqueeItem[] }) {
   return (
     <div className="scroll-fade-x marquee-hover-pause overflow-hidden pb-2 pt-2">
-      <div className="marquee-track flex w-max" style={{ animation: "marquee-reverse 150s linear infinite" }}>
+      <div
+        className="marquee-track flex w-max"
+        data-direction="reverse"
+        style={{ "--marquee-duration": "150s" } as React.CSSProperties}
+      >
         <Track items={items} />
         <Track items={items} />
       </div>

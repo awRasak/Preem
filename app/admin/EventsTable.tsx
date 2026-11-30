@@ -62,7 +62,7 @@ export function EventsTable({ events }: { events: AdminEvent[] }) {
         value={query}
         onChange={(e) => handleQueryChange(e.target.value)}
         placeholder="Search by event, artist, venue, or city"
-        className="mb-4 w-full rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-base text-paper placeholder:text-muted focus:border-line-strong focus:outline-none"
+        className="mb-4 w-full rounded-lg border border-input-border bg-surface-2 px-3 py-2.5 text-base text-paper placeholder:text-muted focus:border-accent"
       />
 
       {pageItems.length === 0 ? (
@@ -82,7 +82,7 @@ export function EventsTable({ events }: { events: AdminEvent[] }) {
                     src={e.coverArtPath || artworkFallback(e.id)}
                     alt={e.title}
                     fill
-                    className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                    className="object-cover transition-transform duration-300 motion-safe:[@media(hover:hover)]:group-hover:scale-[1.02]"
                     sizes="(max-width: 640px) 100vw, 50vw"
                   />
                   <div className="absolute right-sp-2 top-sp-2">

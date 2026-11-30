@@ -310,7 +310,7 @@ export function DropHeaderEditable({
           <select
             value={genre}
             onChange={(e) => setGenre(e.target.value as Genre)}
-            className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-base text-paper focus:border-line-strong focus:outline-none"
+            className="w-full rounded-lg border border-input-border bg-surface px-3.5 py-2.5 text-base text-paper focus:border-accent"
           >
             {GENRES.map((g) => (
               <option key={g.value} value={g.value}>{g.label}</option>
@@ -321,7 +321,7 @@ export function DropHeaderEditable({
           <select
             value={secondaryGenre}
             onChange={(e) => setSecondaryGenre(e.target.value as Genre | "")}
-            className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-base text-paper focus:border-line-strong focus:outline-none"
+            className="w-full rounded-lg border border-input-border bg-surface px-3.5 py-2.5 text-base text-paper focus:border-accent"
           >
             <option value="">None</option>
             {GENRES.map((g) => (

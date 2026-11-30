@@ -46,7 +46,7 @@ export function DistributionProgress({ status, streetDate, submittedAt, liveAt }
                 <div className={`text-xs font-bold ${done || active ? "text-paper" : "text-muted"}`}>
                   {stage.label}
                   {i === 1 && active && (
-                    <span className="ml-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent align-middle" />
+                    <span className="ml-1.5 inline-block h-1.5 w-1.5 motion-safe:animate-pulse rounded-full bg-accent align-middle" />
                   )}
                 </div>
                 <div className="text-[11px] text-muted">{stage.hint}</div>

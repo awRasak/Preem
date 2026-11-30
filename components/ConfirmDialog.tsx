@@ -76,7 +76,7 @@ export function ConfirmDialog({
               type="button"
               onClick={onConfirm}
               disabled={loading}
-              className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#ff4d6d] px-6 py-3 text-sm font-bold text-[#2a0a0a] transition-all duration-150 ease-out hover:opacity-90 hover:scale-[1.03] active:scale-95 active:opacity-100 disabled:pointer-events-none disabled:opacity-50 disabled:hover:scale-100"
+              className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#ff4d6d] px-6 py-3 text-sm font-bold text-[#2a0a0a] transition-all duration-150 ease-out hover:opacity-90 motion-safe:[@media(hover:hover)]:hover:scale-[1.03] motion-safe:active:scale-95 active:opacity-100 disabled:pointer-events-none disabled:opacity-50 disabled:hover:scale-100"
             >
               {loading ? (
                 <span className="inline-flex items-center gap-2">

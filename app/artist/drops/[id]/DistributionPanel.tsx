@@ -250,7 +250,7 @@ export function DistributionPanel({
               type="date"
               value={streetDate}
               onChange={(e) => setStreetDate(e.target.value)}
-              className="rounded-lg border border-line bg-surface px-3.5 py-2.5 text-base text-paper focus:border-line-strong focus:outline-none"
+              className="rounded-lg border border-input-border bg-surface px-3.5 py-2.5 text-base text-paper focus:border-accent"
             />
           </label>
           <Button onClick={handleDistribute} disabled={loading}>

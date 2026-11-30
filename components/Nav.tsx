@@ -92,7 +92,7 @@ export function Nav({
                   type="search"
                   name="q"
                   placeholder="Search artists or songs…"
-                  className="w-48 rounded-full border border-line-strong bg-transparent px-3.5 py-1.5 text-[13px] text-muted placeholder:text-muted transition-all duration-150 ease-out hover:scale-[1.04] hover:border-line-strong hover:bg-surface-2 hover:text-paper focus:border-line-strong focus:bg-surface-2 focus:text-paper focus:outline-none xl:w-64"
+                  className="w-48 rounded-full border border-input-border bg-transparent px-3.5 py-1.5 text-[13px] text-muted placeholder:text-muted transition-all duration-150 ease-out motion-safe:[@media(hover:hover)]:hover:scale-[1.04] hover:border-line-strong hover:bg-surface-2 hover:text-paper focus:border-accent focus:bg-surface-2 focus:text-paper xl:w-64"
                 />
               </form>
             )}
@@ -109,7 +109,7 @@ export function Nav({
                     type="search"
                     name="q"
                     placeholder="Search artists or songs…"
-                    className="w-48 rounded-full border border-line-strong bg-transparent px-3.5 py-1.5 text-[13px] text-muted placeholder:text-muted transition-all duration-150 ease-out hover:scale-[1.04] hover:border-line-strong hover:bg-surface-2 hover:text-paper focus:border-line-strong focus:bg-surface-2 focus:text-paper focus:outline-none xl:w-64"
+                    className="w-48 rounded-full border border-input-border bg-transparent px-3.5 py-1.5 text-[13px] text-muted placeholder:text-muted transition-all duration-150 ease-out motion-safe:[@media(hover:hover)]:hover:scale-[1.04] hover:border-line-strong hover:bg-surface-2 hover:text-paper focus:border-accent focus:bg-surface-2 focus:text-paper xl:w-64"
                   />
                 </form>
               )}
@@ -133,7 +133,7 @@ export function Nav({
               type="search"
               name="q"
               placeholder="Search artists or songs…"
-              className="w-48 rounded-full border border-line-strong bg-transparent px-3.5 py-1.5 text-[13px] text-muted placeholder:text-muted transition-all duration-150 ease-out hover:scale-[1.04] hover:border-line-strong hover:bg-surface-2 hover:text-paper focus:border-line-strong focus:bg-surface-2 focus:text-paper focus:outline-none xl:w-64"
+              className="w-48 rounded-full border border-input-border bg-transparent px-3.5 py-1.5 text-[13px] text-muted placeholder:text-muted transition-all duration-150 ease-out motion-safe:[@media(hover:hover)]:hover:scale-[1.04] hover:border-line-strong hover:bg-surface-2 hover:text-paper focus:border-accent focus:bg-surface-2 focus:text-paper xl:w-64"
             />
           </form>
         )}
@@ -146,7 +146,7 @@ export function Nav({
               type="search"
               name="q"
               placeholder="Search artists or songs…"
-              className="flex-1 rounded-lg border border-line bg-surface-2 px-3.5 py-2 text-sm text-paper placeholder:text-muted focus:border-line-strong focus:outline-none"
+              className="flex-1 rounded-lg border border-input-border bg-surface-2 px-3.5 py-2 text-sm text-paper placeholder:text-muted focus:border-accent"
             />
             <button
               type="submit"
@@ -194,7 +194,7 @@ export function Nav({
                   type="search"
                   name="q"
                   placeholder="Search artists or songs…"
-                  className="w-full rounded-lg border border-line bg-surface-2 px-3.5 py-2.5 text-base text-paper placeholder:text-muted focus:border-line-strong focus:outline-none"
+                  className="w-full rounded-lg border border-input-border bg-surface-2 px-3.5 py-2.5 text-base text-paper placeholder:text-muted focus:border-accent"
                 />
               </form>
             )}
@@ -210,7 +210,7 @@ export function NavLink({ href, children }: { href: string; children: ReactNode 
   return (
     <Link
       href={href}
-      className="rounded-full border border-line-strong px-3.5 py-1.5 text-center text-[13px] text-muted transition-all duration-150 ease-out hover:scale-[1.04] hover:border-line-strong hover:bg-surface-2 hover:text-paper active:scale-95"
+      className="rounded-full border border-line-strong px-3.5 py-1.5 text-center text-[13px] text-muted transition-all duration-150 ease-out motion-safe:[@media(hover:hover)]:hover:scale-[1.04] hover:border-line-strong hover:bg-surface-2 hover:text-paper motion-safe:active:scale-95"
     >
       {children}
     </Link>

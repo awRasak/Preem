@@ -197,7 +197,7 @@ export function DateTimePicker({
         onClick={() => (open ? setOpen(false) : handleOpen())}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3.5 py-2.5 text-left text-base text-paper focus:border-line-strong focus:outline-none disabled:opacity-50"
+        className="flex w-full items-center justify-between gap-2 rounded-lg border border-input-border bg-surface px-3.5 py-2.5 text-left text-base text-paper focus:border-accent disabled:opacity-50"
       >
         {displayText(value, mode) ? (
           <span>{displayText(value, mode)}</span>
@@ -293,7 +293,7 @@ export function DateTimePicker({
                     ampm === "AM" ? picked % 12 : (picked % 12) + 12;
                   commit({ ...draft, h: h24 });
                 }}
-                className="rounded-lg border border-line bg-surface-2 px-2 py-2 text-sm font-bold text-paper focus:border-line-strong focus:outline-none"
+                className="rounded-lg border border-input-border bg-surface-2 px-2 py-2 text-sm font-bold text-paper focus:border-accent"
               >
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
                   <option key={h} value={h}>
@@ -306,7 +306,7 @@ export function DateTimePicker({
                 aria-label="Minute"
                 value={draft.mi}
                 onChange={(e) => commit({ ...draft, mi: Number(e.target.value) })}
-                className="rounded-lg border border-line bg-surface-2 px-2 py-2 text-sm font-bold text-paper focus:border-line-strong focus:outline-none"
+                className="rounded-lg border border-input-border bg-surface-2 px-2 py-2 text-sm font-bold text-paper focus:border-accent"
               >
                 {Array.from({ length: 60 }, (_, i) => i).map((m) => (
                   <option key={m} value={m}>

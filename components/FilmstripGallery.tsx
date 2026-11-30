@@ -45,7 +45,11 @@ export function FilmstripGallery({ artists }: { artists: ArtistItem[] }) {
 
   return (
     <div className="scroll-fade-x marquee-hover-pause relative overflow-hidden py-14">
-      <div className="marquee-track flex w-max" style={{ animation: "marquee-reverse 110s linear infinite" }}>
+      <div
+        className="marquee-track flex w-max"
+        data-direction="reverse"
+        style={{ "--marquee-duration": "110s" } as React.CSSProperties}
+      >
         <Track items={items} />
         <Track items={items} />
       </div>
@@ -58,7 +62,7 @@ export function FilmstripGallery({ artists }: { artists: ArtistItem[] }) {
       <div className="absolute inset-0 flex items-center justify-center">
         <Link
           href="/artist/signup"
-          className="glass-pill inline-flex items-center justify-center rounded-full px-8 py-4 text-lg font-medium text-paper transition-transform duration-150 ease-out hover:scale-[1.04] active:scale-95 sm:px-10 sm:py-5 sm:text-xl"
+          className="glass-pill inline-flex items-center justify-center rounded-full px-8 py-4 text-lg font-medium text-paper transition-transform duration-150 ease-out motion-safe:[@media(hover:hover)]:hover:scale-[1.04] motion-safe:active:scale-95 sm:px-10 sm:py-5 sm:text-xl"
         >
           Join <span className="mx-1.5 font-extrabold text-accent">2k+</span> Artists
         </Link>

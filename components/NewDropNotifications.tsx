@@ -66,7 +66,7 @@ export function NewDropNotifications({ items }: { items: FanNotification[] }) {
                 rel="noopener noreferrer"
                 aria-label={`Share ${n.dropTitle} on WhatsApp`}
                 title="Share on WhatsApp"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-line-strong text-paper transition-all duration-150 ease-out hover:opacity-90 hover:scale-[1.03] active:scale-95"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-line-strong text-paper transition-all duration-150 ease-out hover:opacity-90 motion-safe:[@media(hover:hover)]:hover:scale-[1.03] motion-safe:active:scale-95"
               >
                 <WhatsAppGlyph className="h-4 w-4" />
               </a>

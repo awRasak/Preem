@@ -299,7 +299,7 @@ input[type="time"] {
   color-scheme: dark;
   background-color: var(--color-surface-2);
   color: var(--color-paper);
-  border: 1px solid var(--color-line-strong);
+  border: 1px solid var(--color-input-border);
   border-radius: 8px;
   padding: 10px 14px;
   font-size: 16px;
@@ -311,8 +311,6 @@ input[type="time"] {
 input[type="date"]:focus,
 input[type="time"]:focus {
   border-color: var(--color-accent);
-  outline: none;
-  box-shadow: 0 0 0 1px var(--color-accent-dim);
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator,
@@ -356,4 +354,35 @@ select:-webkit-autofill:active {
 /* Inputs use the stronger border token so the field is visible at >=3:1. */
 input, textarea, select {
   border-color: var(--color-input-border);
+}
+
+/* Persistent marquee and entrance motion is opt-in. Under reduced motion the
+   tracks stay in their final, static position instead of being hidden. */
+.marquee-track {
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .marquee-track {
+    animation: marquee var(--marquee-duration, 22s) linear infinite;
+  }
+  .marquee-track[data-direction="reverse"] {
+    animation-name: marquee-reverse;
+  }
+}
+
+.sheet-up {
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-up {
+    animation: sheet-up 300ms ease-out both;
+  }
+}
+
+/* Confetti is decorative; reduced-motion users get the settled state. */
+@media (prefers-reduced-motion: reduce) {
+  .confetti-piece {
+    animation: none;
+    opacity: 0;
+  }
 }

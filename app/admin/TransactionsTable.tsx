@@ -73,7 +73,7 @@ type SweepResult = {
 };
 
 const inputClass =
-  "w-full rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-sm text-paper placeholder:text-muted focus:border-line-strong focus:outline-none";
+  "w-full rounded-lg border border-input-border bg-surface-2 px-3 py-2.5 text-sm text-paper placeholder:text-muted focus:border-accent";
 
 function MiniStat({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
@@ -343,7 +343,7 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
                 </p>
               </div>
               <Button variant="outline" className="!px-3 !py-1.5 !text-xs" onClick={handleReconcile} disabled={reconciling}>
-                <RefreshCw className={`mr-1.5 h-3 w-3 ${reconciling ? "animate-spin" : ""}`} />
+                <RefreshCw className={`mr-1.5 h-3 w-3 ${reconciling ? "motion-safe:animate-spin" : ""}`} />
                 {reconciling ? "Running" : "Run audit"}
               </Button>
             </div>
@@ -389,7 +389,7 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
                 </p>
               </div>
               <Button variant="outline" className="!px-3 !py-1.5 !text-xs" onClick={handleSweep} disabled={sweeping}>
-                <Wallet className={`mr-1.5 h-3 w-3 ${sweeping ? "animate-spin" : ""}`} />
+                <Wallet className={`mr-1.5 h-3 w-3 ${sweeping ? "motion-safe:animate-spin" : ""}`} />
                 {sweeping ? "Running" : "Run sweep"}
               </Button>
             </div>

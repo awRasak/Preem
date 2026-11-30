@@ -408,7 +408,7 @@ export function EditEventForm({
           <select
             value={artistId}
             disabled
-            className="w-full rounded-lg border border-line bg-surface-2/50 px-3.5 py-2.5 text-base text-muted focus:border-line-strong focus:outline-none"
+            className="w-full rounded-lg border border-input-border bg-surface-2/50 px-3.5 py-2.5 text-base text-muted focus:border-accent"
           >
             {artists.map((a) => (
               <option key={a.id} value={a.id}>
@@ -432,7 +432,7 @@ export function EditEventForm({
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full rounded-lg border border-line bg-surface-2 px-3.5 py-2.5 text-base text-paper focus:border-line-strong focus:outline-none"
+              className="w-full rounded-lg border border-input-border bg-surface-2 px-3.5 py-2.5 text-base text-paper focus:border-accent"
             />
           </Field>
         </div>
@@ -442,7 +442,7 @@ export function EditEventForm({
               type="date"
               value={salesCloseDate}
               onChange={(e) => setSalesCloseDate(e.target.value)}
-              className="w-full rounded-lg border border-line bg-surface-2 px-3.5 py-2.5 text-base text-paper focus:border-line-strong focus:outline-none"
+              className="w-full rounded-lg border border-input-border bg-surface-2 px-3.5 py-2.5 text-base text-paper focus:border-accent"
             />
           </Field>
           <Field label="Sales close time">
@@ -450,7 +450,7 @@ export function EditEventForm({
               type="time"
               value={salesCloseTime}
               onChange={(e) => setSalesCloseTime(e.target.value)}
-              className="w-full rounded-lg border border-line bg-surface-2 px-3.5 py-2.5 text-base text-paper focus:border-line-strong focus:outline-none"
+              className="w-full rounded-lg border border-input-border bg-surface-2 px-3.5 py-2.5 text-base text-paper focus:border-accent"
             />
           </Field>
         </div>
@@ -513,7 +513,7 @@ export function EditEventForm({
                   type="time"
                   value={timeStartTime}
                   onChange={(e) => setTimeStartTime(e.target.value)}
-                  className="w-full rounded-lg border border-line bg-surface-2 px-3.5 py-2.5 text-base text-paper focus:border-line-strong focus:outline-none"
+                  className="w-full rounded-lg border border-input-border bg-surface-2 px-3.5 py-2.5 text-base text-paper focus:border-accent"
                 />
               </Field>
               <div className="flex gap-2">
@@ -611,7 +611,7 @@ export function EditEventForm({
                 <select
                   value={tierDesign}
                   onChange={(e) => setTierDesign(e.target.value as Tier["design"])}
-                  className="w-full rounded-lg border border-line bg-surface-2 px-3.5 py-2.5 text-base text-paper focus:border-line-strong focus:outline-none"
+                  className="w-full rounded-lg border border-input-border bg-surface-2 px-3.5 py-2.5 text-base text-paper focus:border-accent"
                 >
                   {DESIGN_OPTIONS.map((d) => (
                     <option key={d.value} value={d.value}>

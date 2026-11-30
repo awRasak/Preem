@@ -132,7 +132,7 @@ export function NewMerchForm({ artists }: { artists: Artist[] }) {
         <select
           value={artistId}
           onChange={(e) => setArtistId(e.target.value)}
-          className="w-full rounded-lg border border-line bg-surface-2 px-3.5 py-2.5 text-base text-paper focus:border-line-strong focus:outline-none"
+          className="w-full rounded-lg border border-input-border bg-surface-2 px-3.5 py-2.5 text-base text-paper focus:border-accent"
         >
           {artists.map((a) => (
             <option key={a.id} value={a.id}>
@@ -151,7 +151,7 @@ export function NewMerchForm({ artists }: { artists: Artist[] }) {
           placeholder="Heavyweight cotton, printed in Lagos."
           rows={2}
           maxLength={2000}
-          className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-base text-paper focus:border-line-strong focus:outline-none"
+          className="w-full rounded-lg border border-input-border bg-surface px-3.5 py-2.5 text-base text-paper focus:border-accent"
         />
       </Field>
       <div className="grid grid-cols-2 gap-3">
@@ -184,7 +184,7 @@ export function NewMerchForm({ artists }: { artists: Artist[] }) {
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value as "draft" | "published")}
-          className="w-full rounded-lg border border-line bg-surface-2 px-3.5 py-2.5 text-base text-paper focus:border-line-strong focus:outline-none"
+          className="w-full rounded-lg border border-input-border bg-surface-2 px-3.5 py-2.5 text-base text-paper focus:border-accent"
         >
           <option value="draft">Draft</option>
           <option value="published">Published</option>

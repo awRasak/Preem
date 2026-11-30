@@ -150,7 +150,7 @@ export function EditArtistForm({
         <select
           value={form.approvalStatus}
           onChange={(e) => set("approvalStatus", e.target.value)}
-          className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-paper focus:border-line-strong focus:outline-none"
+          className="w-full rounded-lg border border-input-border bg-surface-2 px-3 py-2 text-sm text-paper focus:border-accent"
         >
           <option value="pending">pending</option>
           <option value="approved">approved</option>
