@@ -291,7 +291,19 @@ export async function submitDropJob({
         // artwork_path is a public URL (stored at wizard upload time).
         const res = await fetch(drop.artwork_path);
         if (!res.ok || !res.body) return null;
-        return { stream: res.body, path: drop.artwork_path };
+        // Hand fetch a fresh stream we own, not the Response's own body:
+        // passing res.body straight through can leave it locked/disturbed
+        // ("Response body object should not be disturbed or locked").
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        return {
+          stream: new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(bytes);
+              controller.close();
+            },
+          }),
+          path: drop.artwork_path,
+        };
       },
       audioBytesFor: async (track) => {
         if (!track.audio_file_path) return null;
