@@ -68,10 +68,10 @@ export function Nav({
         <div className="flex items-center gap-3">
           <Link href="/" className="block" onClick={() => setOpen(false)}>
             <Image
-              src="/preem-logo.svg"
+              src="/preem-logo.png"
               alt="Preem"
-              width={1281}
-              height={303}
+              width={1600}
+              height={378}
               className="h-6 w-auto"
               priority
             />
