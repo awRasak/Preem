@@ -23,6 +23,9 @@ export type ReleaseInput = {
   tracks: {
     title: string;
     trackNumber: number;
+    // Track-level artist. Tunearo does not reliably inherit the release artist,
+    // so send it explicitly or QC can report the track's fields as incomplete.
+    artistName?: string;
     featuredNames?: string;
     lyrics?: string;
   }[];

@@ -35,6 +35,26 @@ function bytes(): ReadableStream<Uint8Array> {
   });
 }
 
+const drop: Parameters<typeof submitDropForDistribution>[0]["drop"] = {
+  id: "drop-1",
+  title: "Test Single",
+  release_type: "single",
+  genre: "afrobeats",
+  window_end: null,
+  artwork_path: "https://cdn.test/art.png",
+  artist: { stage_name: "Test Artist" },
+};
+
+const track: Parameters<typeof submitDropForDistribution>[0]["tracks"][number] = {
+  id: "t1",
+  title: "Test Single",
+  track_number: 1,
+  audio_file_path: "user/audio.mp3",
+  collaborators: null,
+  lyrics: null,
+  lyrics_lrc: null,
+};
+
 describe("submitDropForDistribution asset attachment", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -48,26 +68,8 @@ describe("submitDropForDistribution asset attachment", () => {
     const onTrackAdded = vi.fn(async () => {});
 
     await submitDropForDistribution({
-      drop: {
-        id: "drop-1",
-        title: "Test Single",
-        release_type: "single",
-        genre: "afrobeats",
-        window_end: null,
-        artwork_path: "https://cdn.test/art.png",
-        artist: { stage_name: "Test Artist" },
-      },
-      tracks: [
-        {
-          id: "t1",
-          title: "Test Single",
-          track_number: 1,
-          audio_file_path: "user/audio.mp3",
-          collaborators: null,
-          lyrics: null,
-          lyrics_lrc: null,
-        },
-      ],
+      drop,
+      tracks: [track],
       artworkBytes: async () => ({ stream: bytes(), path: "https://cdn.test/art.png" }),
       audioBytesFor: async () => ({ stream: bytes(), path: "user/audio.mp3" }),
       onTrackAdded,
@@ -83,5 +85,48 @@ describe("submitDropForDistribution asset attachment", () => {
       { trackId: "track-1", isrc: "ISRC1" },
     );
     expect(state.provider.submit).toHaveBeenCalledWith("rel-1");
+  });
+
+  it("persists the provider release id as soon as the draft is created", async () => {
+    const onReleaseCreated = vi.fn(async () => {});
+
+    await submitDropForDistribution({
+      drop,
+      tracks: [track],
+      artworkBytes: async () => ({ stream: bytes(), path: "https://cdn.test/art.png" }),
+      audioBytesFor: async () => ({ stream: bytes(), path: "user/audio.mp3" }),
+      onReleaseCreated,
+    });
+
+    expect(onReleaseCreated).toHaveBeenCalledWith("rel-1");
+    expect(onReleaseCreated.mock.invocationCallOrder[0]).toBeLessThan(
+      state.provider.attachArtwork.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("refuses to submit a drop without a cover, before creating a release", async () => {
+    await expect(
+      submitDropForDistribution({
+        drop: { ...drop, artwork_path: null },
+        tracks: [track],
+        artworkBytes: async () => ({ stream: bytes(), path: "x" }),
+        audioBytesFor: async () => ({ stream: bytes(), path: "x" }),
+      }),
+    ).rejects.toThrow(/cover artwork/i);
+
+    expect(state.provider.createRelease).not.toHaveBeenCalled();
+  });
+
+  it("refuses to submit when the cover can't be downloaded, before creating a release", async () => {
+    await expect(
+      submitDropForDistribution({
+        drop,
+        tracks: [track],
+        artworkBytes: async () => null,
+        audioBytesFor: async () => ({ stream: bytes(), path: "x" }),
+      }),
+    ).rejects.toThrow(/cover artwork/i);
+
+    expect(state.provider.createRelease).not.toHaveBeenCalled();
   });
 });

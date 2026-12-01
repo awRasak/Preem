@@ -63,6 +63,7 @@ export async function submitDropForDistribution({
   audioBytesFor,
   streetDateOverride = null,
   onTrackAdded,
+  onReleaseCreated,
   rightsHolderName = "Preem",
 }: {
   drop: DropForDistribution;
@@ -79,6 +80,9 @@ export async function submitDropForDistribution({
     track: TrackForDistribution,
     info: { trackId: string; isrc?: string },
   ) => Promise<void>;
+  // Called as soon as the provider creates the release draft. Lets the caller
+  // save the external id before uploads, so a mid-flight failure is traceable.
+  onReleaseCreated?: (externalId: string) => Promise<void>;
   rightsHolderName?: string;
 }): Promise<{ externalId: string; streetDate: string }> {
   const provider = getProvider();
@@ -90,28 +94,42 @@ export async function submitDropForDistribution({
   }
 
   const streetDate = streetDateFor(drop.window_end, streetDateOverride);
+
+  // QC rejects releases without a cover, so never submit without one. Resolve
+  // the bytes before creating the release: a failed download must not leave an
+  // empty draft (and its track credits) behind on the provider.
+  if (!drop.artwork_path) {
+    throw new Error("Add cover artwork before distributing to streaming services.");
+  }
+  const art = await artworkBytes();
+  if (!art?.stream) {
+    throw new Error("Could not read this drop's cover artwork — please retry.");
+  }
+
   const release = await provider.createRelease(
     mapDropToRelease(drop, tracks, streetDate, rightsHolderName),
   );
-
-  const art = await artworkBytes();
-  if (art?.stream) {
-    const { uploadUrl, path } = await provider.artworkUploadUrl(release.externalId);
-    const put = await fetch(uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Type": contentTypeFor(art.path, "artwork") },
-      body: art.stream,
-      // @ts-expect-error Node fetch streaming upload
-      duplex: "half",
-      signal: AbortSignal.timeout(120000),
-    });
-    if (!put.ok) {
-      throw new Error(`Artwork upload failed: ${put.status}`);
-    }
-    // Bytes in storage aren't enough — the provider must be told which object
-    // key is the cover, or QC rejects the release as "Artwork is missing".
-    await provider.attachArtwork(release.externalId, path);
+  // Persist the provider id before any upload: if a later step fails, the job
+  // still points at the release it created instead of orphaning a draft.
+  if (onReleaseCreated) {
+    await onReleaseCreated(release.externalId);
   }
+
+  const { uploadUrl, path } = await provider.artworkUploadUrl(release.externalId);
+  const put = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": contentTypeFor(art.path, "artwork") },
+    body: art.stream,
+    // @ts-expect-error Node fetch streaming upload
+    duplex: "half",
+    signal: AbortSignal.timeout(120000),
+  });
+  if (!put.ok) {
+    throw new Error(`Artwork upload failed: ${put.status}`);
+  }
+  // Bytes in storage aren't enough — the provider must be told which object
+  // key is the cover, or QC rejects the release as "Artwork is missing".
+  await provider.attachArtwork(release.externalId, path);
 
   for (const track of tracks) {
     const { trackId, isrc } = await provider.addTrack(release.externalId, {
@@ -243,6 +261,16 @@ export async function submitDropJob({
     }
   }
 
+  // Cover art is mandatory at QC, and distributing without it wastes a track
+  // credit on a guaranteed rejection. Check before claiming the job row.
+  if (!drop.artwork_path) {
+    return {
+      ok: false,
+      error: "Add cover artwork before distributing to streaming services.",
+      status: 400,
+    };
+  }
+
   const { data: trackRows } = await admin
     .from("drop_tracks")
     .select("id, title, track_number, audio_file_path, collaborators, lyrics, lyrics_lrc")
@@ -324,6 +352,15 @@ export async function submitDropJob({
         artist: { stage_name: artistRow?.stage_name ?? "" },
       },
       tracks,
+      onReleaseCreated: async (externalId) => {
+        await admin
+          .from("distribution_jobs")
+          .update({
+            external_id: externalId,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", job.id);
+      },
       artworkBytes: async () => {
         if (!drop.artwork_path) return null;
         // artwork_path is a public URL (stored at wizard upload time). Bound

@@ -69,6 +69,7 @@ export function mapDropToRelease(
     tracks: tracks.map((t) => ({
       title: t.title,
       trackNumber: t.track_number,
+      artistName: drop.artist.stage_name,
       ...(t.collaborators ? { featuredNames: t.collaborators } : {}),
       ...((t.lyrics_lrc || t.lyrics) ? { lyrics: t.lyrics_lrc ?? t.lyrics ?? undefined } : {}),
     })),

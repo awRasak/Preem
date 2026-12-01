@@ -54,6 +54,7 @@ describe("mapDropToRelease", () => {
     expect(release.releaseType).toBe("Single");
     expect(release.releaseDate).toBe("2026-11-01");
     expect(release.tracks[0].featuredNames).toBe("feat. Amarachi Blaze");
+    expect(release.tracks[0].artistName).toBe("Tobi Swagz");
     expect(release.tracks[0].lyrics).toBe("[00:01.00] yo");
   });
 });

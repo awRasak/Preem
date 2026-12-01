@@ -175,6 +175,7 @@ export const tunearoProvider: DistributionProvider = {
         body: JSON.stringify({
           title: track.title,
           track_number: track.trackNumber,
+          ...(track.artistName ? { primary_artist_name: track.artistName } : {}),
           ...(track.featuredNames ? { featured_artist_names: track.featuredNames } : {}),
           ...(track.lyrics ? { lyrics: track.lyrics } : {}),
         }),
