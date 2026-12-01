@@ -49,6 +49,19 @@ export type AssetUpload = {
   path: string;
 };
 
+// Provider-side state used to resume a failed/rejected submission without
+// creating another release (each release consumes track credits).
+export type ProviderReleaseSnapshot = {
+  status: DistributionStatus;
+  hasArtwork: boolean;
+  tracks: {
+    id: string;
+    position: number;
+    title: string;
+    hasAudio: boolean;
+  }[];
+};
+
 // One release's earnings for one reporting month, normalised to the
 // provider's minor unit (pence for GBP). The provider is the source of
 // truth for its own cut; `grossMinor` is what it reports as payable.
@@ -63,6 +76,12 @@ export type RoyaltySnapshot = {
 export interface DistributionProvider {
   readonly name: string;
   createRelease(input: ReleaseInput): Promise<{ externalId: string }>;
+  // Read the provider-side release so a retry can resume a draft/rejected
+  // release instead of creating a fresh one. Returns null when it no longer
+  // exists (deleted at the provider).
+  getRelease(externalId: string): Promise<ProviderReleaseSnapshot | null>;
+  // Re-write metadata on a draft/rejected release before resubmitting.
+  updateRelease(externalId: string, input: ReleaseInput): Promise<void>;
   artworkUploadUrl(externalId: string): Promise<AssetUpload>;
   // Attach the uploaded object key to the release (Tunearo QC checks this).
   attachArtwork(externalId: string, path: string): Promise<void>;
@@ -70,6 +89,14 @@ export interface DistributionProvider {
     externalId: string,
     track: ReleaseInput["tracks"][number],
   ): Promise<{ trackId: string; isrc?: string }>;
+  // Update an existing track on a draft/rejected release (used on retries).
+  updateTrack(
+    externalId: string,
+    trackId: string,
+    track: ReleaseInput["tracks"][number],
+  ): Promise<void>;
+  // Remove a track that no longer belongs to the drop (draft/rejected only).
+  deleteTrack(externalId: string, trackId: string): Promise<void>;
   audioUploadUrl(externalId: string, trackId: string): Promise<AssetUpload>;
   // Attach the uploaded object key to the track (Tunearo QC checks this).
   attachAudio(externalId: string, trackId: string, path: string): Promise<void>;

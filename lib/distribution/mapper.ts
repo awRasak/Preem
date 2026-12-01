@@ -51,6 +51,21 @@ export function streetDateFor(
   return new Date().toISOString().slice(0, 10);
 }
 
+export function mapTrackToRelease(
+  track: TrackForDistribution,
+  artistName: string,
+): ReleaseInput["tracks"][number] {
+  return {
+    title: track.title,
+    trackNumber: track.track_number,
+    artistName,
+    ...(track.collaborators ? { featuredNames: track.collaborators } : {}),
+    ...(track.lyrics_lrc || track.lyrics
+      ? { lyrics: track.lyrics_lrc ?? track.lyrics ?? undefined }
+      : {}),
+  };
+}
+
 export function mapDropToRelease(
   drop: DropForDistribution,
   tracks: TrackForDistribution[],
@@ -66,13 +81,7 @@ export function mapDropToRelease(
     labelName: "Preem",
     copyrightYear: new Date(streetDate).getFullYear(),
     rightsHolderName,
-    tracks: tracks.map((t) => ({
-      title: t.title,
-      trackNumber: t.track_number,
-      artistName: drop.artist.stage_name,
-      ...(t.collaborators ? { featuredNames: t.collaborators } : {}),
-      ...((t.lyrics_lrc || t.lyrics) ? { lyrics: t.lyrics_lrc ?? t.lyrics ?? undefined } : {}),
-    })),
+    tracks: tracks.map((t) => mapTrackToRelease(t, drop.artist.stage_name)),
   };
 }
 

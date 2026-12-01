@@ -1,6 +1,7 @@
 import type {
   AssetUpload,
   DistributionProvider,
+  ProviderReleaseSnapshot,
   ReleaseHandle,
   ReleaseInput,
   RoyaltySnapshot,
@@ -28,11 +29,48 @@ async function tunearoFetch<T>(path: string, init?: RequestInit): Promise<T> {
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(
-      (body && (body.message ?? body.error)) ?? `Tunearo request failed: ${res.status}`,
+    throw Object.assign(
+      new Error(
+        (body && (body.message ?? body.error)) ?? `Tunearo request failed: ${res.status}`,
+      ),
+      { status: res.status },
     );
   }
   return body as T;
+}
+
+function mapReleaseStatus(raw: string): "draft" | "submitted" | "approved" | "rejected" | "live" {
+  const value = raw.toLowerCase();
+  if (value === "live" || value === "approved" || value === "rejected") return value;
+  if (value === "pending") return "submitted";
+  return "draft";
+}
+
+function releasePayload(input: ReleaseInput) {
+  return {
+    title: input.title,
+    primary_artist_name: input.artistName,
+    release_type: input.releaseType,
+    primary_genre: input.genre,
+    release_date: input.releaseDate,
+    label_name: input.labelName,
+    copyright_year: input.copyrightYear,
+    // C Line (©) / P Line (℗): full registered legal name of the rights holder.
+    copyright_holder: input.rightsHolderName,
+    producer_copyright_holder: input.rightsHolderName,
+    producer_copyright_year: input.copyrightYear,
+    licensed_territories_include: "WORLD",
+  };
+}
+
+function trackPayload(track: ReleaseInput["tracks"][number]) {
+  return {
+    title: track.title,
+    track_number: track.trackNumber,
+    ...(track.artistName ? { primary_artist_name: track.artistName } : {}),
+    ...(track.featuredNames ? { featured_artist_names: track.featuredNames } : {}),
+    ...(track.lyrics ? { lyrics: track.lyrics } : {}),
+  };
 }
 
 type TunearoStatusResponse = {
@@ -44,15 +82,7 @@ type TunearoStatusResponse = {
 };
 
 function toHandle(id: string, body: TunearoStatusResponse): ReleaseHandle {
-  const raw = (body.status ?? "").toLowerCase();
-  const status =
-    raw === "live" || raw === "approved"
-      ? raw
-      : raw === "rejected"
-        ? "rejected"
-        : raw === "pending"
-          ? "submitted"
-          : "draft";
+  const status = mapReleaseStatus(body.status ?? "");
   return {
     externalId: id,
     status,
@@ -128,24 +158,52 @@ export const tunearoProvider: DistributionProvider = {
     // API responds { release: { id } } (the id is nested under "release").
     const body = await tunearoFetch<{ release?: { id: string }; id?: string }>("/releases", {
       method: "POST",
-      body: JSON.stringify({
-        title: input.title,
-        primary_artist_name: input.artistName,
-        release_type: input.releaseType,
-        primary_genre: input.genre,
-        release_date: input.releaseDate,
-        label_name: input.labelName,
-        copyright_year: input.copyrightYear,
-        // C Line (©) / P Line (℗): full registered legal name of the rights holder.
-        copyright_holder: input.rightsHolderName,
-        producer_copyright_holder: input.rightsHolderName,
-        producer_copyright_year: input.copyrightYear,
-        licensed_territories_include: "WORLD",
-      }),
+      body: JSON.stringify(releasePayload(input)),
     });
     const externalId = body.release?.id ?? body.id;
     if (!externalId) throw new Error("Tunearo createRelease: no id returned");
     return { externalId };
+  },
+
+  // Full release view: status, cover presence, and tracks with their positions
+  // and audio state. Used to resume a failed/rejected submission in place.
+  async getRelease(externalId: string): Promise<ProviderReleaseSnapshot | null> {
+    let body: {
+      release?: { status?: string; cover_artwork_url?: string | null };
+      tracks?: {
+        id?: string;
+        position?: number;
+        track_number?: number;
+        title?: string;
+        audio_file_url?: string | null;
+      }[];
+    };
+    try {
+      body = await tunearoFetch(`/releases/${encodeURIComponent(externalId)}`);
+    } catch (err) {
+      if ((err as { status?: number }).status === 404) return null;
+      throw err;
+    }
+    return {
+      status: mapReleaseStatus(body.release?.status ?? ""),
+      hasArtwork: Boolean(body.release?.cover_artwork_url),
+      tracks: (body.tracks ?? [])
+        .filter((t) => typeof t.id === "string")
+        .map((t) => ({
+          id: t.id as string,
+          position: Number(t.position ?? t.track_number ?? 0),
+          title: t.title ?? "",
+          hasAudio: Boolean(t.audio_file_url),
+        }))
+        .filter((t) => Number.isFinite(t.position) && t.position > 0),
+    };
+  },
+
+  async updateRelease(externalId: string, input: ReleaseInput): Promise<void> {
+    await tunearoFetch(`/releases/${encodeURIComponent(externalId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(releasePayload(input)),
+    });
   },
 
   async artworkUploadUrl(externalId: string): Promise<AssetUpload> {
@@ -172,18 +230,32 @@ export const tunearoProvider: DistributionProvider = {
       `/releases/${encodeURIComponent(externalId)}/tracks`,
       {
         method: "POST",
-        body: JSON.stringify({
-          title: track.title,
-          track_number: track.trackNumber,
-          ...(track.artistName ? { primary_artist_name: track.artistName } : {}),
-          ...(track.featuredNames ? { featured_artist_names: track.featuredNames } : {}),
-          ...(track.lyrics ? { lyrics: track.lyrics } : {}),
-        }),
+        body: JSON.stringify(trackPayload(track)),
       },
     );
     const t = body.track ?? body;
     if (!t?.id) throw new Error("Tunearo addTrack: no id returned");
     return { trackId: t.id, ...(t.isrc ? { isrc: t.isrc } : {}) };
+  },
+
+  // Only valid while the release is draft/rejected, which is exactly when a
+  // retry reuses it.
+  async updateTrack(
+    externalId: string,
+    trackId: string,
+    track: ReleaseInput["tracks"][number],
+  ): Promise<void> {
+    await tunearoFetch(
+      `/releases/${encodeURIComponent(externalId)}/tracks/${encodeURIComponent(trackId)}`,
+      { method: "PATCH", body: JSON.stringify(trackPayload(track)) },
+    );
+  },
+
+  async deleteTrack(externalId: string, trackId: string): Promise<void> {
+    await tunearoFetch(
+      `/releases/${encodeURIComponent(externalId)}/tracks/${encodeURIComponent(trackId)}`,
+      { method: "DELETE" },
+    );
   },
 
   async audioUploadUrl(externalId: string, trackId: string): Promise<AssetUpload> {

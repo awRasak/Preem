@@ -4,10 +4,12 @@ import {
   LEAD_TIME_WARN_DAYS,
   leadTimeDays,
   mapDropToRelease,
+  mapTrackToRelease,
   streetDateFor,
   type DropForDistribution,
   type TrackForDistribution,
 } from "./mapper";
+import type { DistributionStatus, ProviderReleaseSnapshot } from "./provider";
 import { distributionEligibility, type DistributionEligibility } from "./unlock";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import {
@@ -52,8 +54,8 @@ function contentTypeFor(path: string, fallback: string): string {
   return "application/octet-stream";
 }
 
-// Full provider flow for one drop: create release, push artwork + every
-// track's audio, submit for review with the street date. Streams bytes
+// Full provider flow for one drop: create (or resume) a release, push artwork
+// + every track's audio, submit for review with the street date. Streams bytes
 // storage -> provider (half-duplex) so large WAVs never sit in memory.
 // Throws with the provider's message on any step -- the caller records it.
 export async function submitDropForDistribution({
@@ -65,6 +67,7 @@ export async function submitDropForDistribution({
   onTrackAdded,
   onReleaseCreated,
   rightsHolderName = "Preem",
+  reuseExternalId = null,
 }: {
   drop: DropForDistribution;
   tracks: TrackForDistribution[];
@@ -84,7 +87,16 @@ export async function submitDropForDistribution({
   // save the external id before uploads, so a mid-flight failure is traceable.
   onReleaseCreated?: (externalId: string) => Promise<void>;
   rightsHolderName?: string;
-}): Promise<{ externalId: string; streetDate: string }> {
+  // Set on a retry: the release created by the previous attempt. Drafts and
+  // rejected releases are edited in place; a release that already reached the
+  // pipeline is adopted instead of duplicated.
+  reuseExternalId?: string | null;
+}): Promise<{
+  externalId: string;
+  streetDate: string;
+  // Present when the reused release was already submitted/approved/live.
+  adoptedStatus?: DistributionStatus;
+}> {
   const provider = getProvider();
   if (!provider) {
     throw new Error("Distribution provider is not configured.");
@@ -106,16 +118,33 @@ export async function submitDropForDistribution({
     throw new Error("Could not read this drop's cover artwork — please retry.");
   }
 
-  const release = await provider.createRelease(
-    mapDropToRelease(drop, tracks, streetDate, rightsHolderName),
-  );
-  // Persist the provider id before any upload: if a later step fails, the job
-  // still points at the release it created instead of orphaning a draft.
-  if (onReleaseCreated) {
-    await onReleaseCreated(release.externalId);
+  const releaseInput = mapDropToRelease(drop, tracks, streetDate, rightsHolderName);
+
+  // Retries reuse the release the previous attempt created. Every new release
+  // consumes track credits on the provider, and the abandoned draft lingers,
+  // so only create one when there's nothing usable to resume.
+  let externalId: string;
+  let existing: ProviderReleaseSnapshot | null = null;
+  if (reuseExternalId) {
+    existing = await provider.getRelease(reuseExternalId);
+    if (existing && existing.status !== "draft" && existing.status !== "rejected") {
+      return { externalId: reuseExternalId, streetDate, adoptedStatus: existing.status };
+    }
+    if (existing) {
+      await provider.updateRelease(reuseExternalId, releaseInput);
+      externalId = reuseExternalId;
+    } else {
+      externalId = (await provider.createRelease(releaseInput)).externalId;
+      if (onReleaseCreated) await onReleaseCreated(externalId);
+    }
+  } else {
+    externalId = (await provider.createRelease(releaseInput)).externalId;
+    // Persist the provider id before any upload: if a later step fails, the
+    // job still points at the release it created instead of orphaning a draft.
+    if (onReleaseCreated) await onReleaseCreated(externalId);
   }
 
-  const { uploadUrl, path } = await provider.artworkUploadUrl(release.externalId);
+  const { uploadUrl, path } = await provider.artworkUploadUrl(externalId);
   const put = await fetch(uploadUrl, {
     method: "PUT",
     headers: { "Content-Type": contentTypeFor(art.path, "artwork") },
@@ -129,22 +158,17 @@ export async function submitDropForDistribution({
   }
   // Bytes in storage aren't enough — the provider must be told which object
   // key is the cover, or QC rejects the release as "Artwork is missing".
-  await provider.attachArtwork(release.externalId, path);
+  await provider.attachArtwork(externalId, path);
 
-  for (const track of tracks) {
-    const { trackId, isrc } = await provider.addTrack(release.externalId, {
-      title: track.title,
-      trackNumber: track.track_number,
-      ...(track.collaborators ? { featuredNames: track.collaborators } : {}),
-    });
-    if (onTrackAdded) {
-      await onTrackAdded(track, { trackId, ...(isrc ? { isrc } : {}) });
-    }
+  const payloadFor = (track: TrackForDistribution) =>
+    mapTrackToRelease(track, drop.artist.stage_name);
+
+  const uploadAudio = async (track: TrackForDistribution, trackId: string) => {
     const audio = await audioBytesFor(track);
     if (!audio?.stream) {
       throw new Error(`Missing audio for "${track.title}".`);
     }
-    const { uploadUrl, path } = await provider.audioUploadUrl(release.externalId, trackId);
+    const { uploadUrl, path } = await provider.audioUploadUrl(externalId, trackId);
     const put = await fetch(uploadUrl, {
       method: "PUT",
       headers: { "Content-Type": contentTypeFor(audio.path, "audio") },
@@ -158,11 +182,50 @@ export async function submitDropForDistribution({
     }
     // Same as artwork: the signed PUT writes bytes, this call registers them
     // on the track. Without it QC reports "Audio missing".
-    await provider.attachAudio(release.externalId, trackId, path);
+    await provider.attachAudio(externalId, trackId, path);
+  };
+
+  if (existing) {
+    const matched = new Set<string>();
+    for (const track of tracks) {
+      // Match by position first (what we send as track_number), then by title
+      // so a reordered/renumbered track keeps its provider id and audio slot.
+      const match =
+        existing.tracks.find((t) => t.position === track.track_number && !matched.has(t.id)) ??
+        existing.tracks.find(
+          (t) =>
+            !matched.has(t.id) &&
+            t.title.trim().toLowerCase() === track.title.trim().toLowerCase(),
+        );
+      if (match) {
+        matched.add(match.id);
+        await provider.updateTrack(externalId, match.id, payloadFor(track));
+        if (onTrackAdded) await onTrackAdded(track, { trackId: match.id });
+        await uploadAudio(track, match.id);
+      } else {
+        const { trackId, isrc } = await provider.addTrack(externalId, payloadFor(track));
+        if (onTrackAdded) {
+          await onTrackAdded(track, { trackId, ...(isrc ? { isrc } : {}) });
+        }
+        await uploadAudio(track, trackId);
+      }
+    }
+    // Drop tracks that were removed or duplicated since the failed attempt.
+    for (const stale of existing.tracks) {
+      if (!matched.has(stale.id)) await provider.deleteTrack(externalId, stale.id);
+    }
+  } else {
+    for (const track of tracks) {
+      const { trackId, isrc } = await provider.addTrack(externalId, payloadFor(track));
+      if (onTrackAdded) {
+        await onTrackAdded(track, { trackId, ...(isrc ? { isrc } : {}) });
+      }
+      await uploadAudio(track, trackId);
+    }
   }
 
-  await provider.submit(release.externalId);
-  return { externalId: release.externalId, streetDate };
+  await provider.submit(externalId);
+  return { externalId, streetDate };
 }
 
 export type DistributionJobRow = {
@@ -341,7 +404,7 @@ export async function submitDropJob({
   }
 
   try {
-    const { externalId } = await submitDropForDistribution({
+    const { externalId, adoptedStatus } = await submitDropForDistribution({
       drop: {
         id: drop.id,
         title: drop.title,
@@ -405,14 +468,17 @@ export async function submitDropJob({
       },
       streetDateOverride,
       rightsHolderName: settings.rightsHolderName,
+      reuseExternalId: existing?.external_id ?? null,
     });
 
+    const adoptedLive = adoptedStatus === "live";
     const { data: updated } = await admin
       .from("distribution_jobs")
       .update({
         external_id: externalId,
-        status: "submitted",
+        status: adoptedLive ? "live" : "submitted",
         submitted_at: new Date().toISOString(),
+        ...(adoptedLive ? { live_at: new Date().toISOString() } : {}),
         last_error: null,
         rejection_reason: null,
         updated_at: new Date().toISOString(),

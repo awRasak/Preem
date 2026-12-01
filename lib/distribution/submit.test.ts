@@ -4,6 +4,10 @@ const state = vi.hoisted(() => {
   const provider = {
     name: "fake",
     createRelease: vi.fn(async () => ({ externalId: "rel-1" })),
+    getRelease: vi.fn(),
+    updateRelease: vi.fn(async () => {}),
+    updateTrack: vi.fn(async () => {}),
+    deleteTrack: vi.fn(async () => {}),
     artworkUploadUrl: vi.fn(async () => ({
       uploadUrl: "https://upload.test/art",
       path: "user/art.jpg",
@@ -128,5 +132,101 @@ describe("submitDropForDistribution asset attachment", () => {
     ).rejects.toThrow(/cover artwork/i);
 
     expect(state.provider.createRelease).not.toHaveBeenCalled();
+  });
+
+  it("resumes a draft release on retry instead of creating another", async () => {
+    state.provider.getRelease.mockResolvedValue({
+      status: "draft",
+      hasArtwork: true,
+      tracks: [{ id: "existing-track", position: 1, title: "Test Single", hasAudio: false }],
+    });
+    const onReleaseCreated = vi.fn(async () => {});
+
+    await submitDropForDistribution({
+      drop,
+      tracks: [track],
+      artworkBytes: async () => ({ stream: bytes(), path: "https://cdn.test/art.png" }),
+      audioBytesFor: async () => ({ stream: bytes(), path: "user/audio.mp3" }),
+      onReleaseCreated,
+      reuseExternalId: "rel-1",
+    });
+
+    expect(state.provider.createRelease).not.toHaveBeenCalled();
+    expect(onReleaseCreated).not.toHaveBeenCalled();
+    expect(state.provider.updateRelease).toHaveBeenCalledWith(
+      "rel-1",
+      expect.objectContaining({ title: "Test Single" }),
+    );
+    // The existing track keeps its provider id; no new track credit is spent.
+    expect(state.provider.addTrack).not.toHaveBeenCalled();
+    expect(state.provider.updateTrack).toHaveBeenCalledWith(
+      "rel-1",
+      "existing-track",
+      expect.objectContaining({ trackNumber: 1, artistName: "Test Artist" }),
+    );
+    expect(state.provider.attachAudio).toHaveBeenCalledWith(
+      "rel-1",
+      "existing-track",
+      "user/audio.wav",
+    );
+    expect(state.provider.submit).toHaveBeenCalledWith("rel-1");
+  });
+
+  it("removes tracks that no longer belong to the drop when resuming", async () => {
+    state.provider.getRelease.mockResolvedValue({
+      status: "rejected",
+      hasArtwork: true,
+      tracks: [
+        { id: "keep-track", position: 1, title: "Test Single", hasAudio: true },
+        { id: "stale-track", position: 2, title: "Deleted Song", hasAudio: true },
+      ],
+    });
+
+    await submitDropForDistribution({
+      drop,
+      tracks: [track],
+      artworkBytes: async () => ({ stream: bytes(), path: "https://cdn.test/art.png" }),
+      audioBytesFor: async () => ({ stream: bytes(), path: "user/audio.mp3" }),
+      reuseExternalId: "rel-1",
+    });
+
+    expect(state.provider.deleteTrack).toHaveBeenCalledWith("rel-1", "stale-track");
+    expect(state.provider.deleteTrack).not.toHaveBeenCalledWith("rel-1", "keep-track");
+  });
+
+  it("adopts a release that already reached the pipeline instead of duplicating it", async () => {
+    state.provider.getRelease.mockResolvedValue({
+      status: "submitted",
+      hasArtwork: true,
+      tracks: [{ id: "t1", position: 1, title: "Test Single", hasAudio: true }],
+    });
+
+    const result = await submitDropForDistribution({
+      drop,
+      tracks: [track],
+      artworkBytes: async () => ({ stream: bytes(), path: "https://cdn.test/art.png" }),
+      audioBytesFor: async () => ({ stream: bytes(), path: "user/audio.mp3" }),
+      reuseExternalId: "rel-1",
+    });
+
+    expect(result).toEqual({ externalId: "rel-1", streetDate: expect.any(String), adoptedStatus: "submitted" });
+    expect(state.provider.createRelease).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(state.provider.submit).not.toHaveBeenCalled();
+  });
+
+  it("creates a fresh release when the previous one no longer exists", async () => {
+    state.provider.getRelease.mockResolvedValue(null);
+
+    await submitDropForDistribution({
+      drop,
+      tracks: [track],
+      artworkBytes: async () => ({ stream: bytes(), path: "https://cdn.test/art.png" }),
+      audioBytesFor: async () => ({ stream: bytes(), path: "user/audio.mp3" }),
+      reuseExternalId: "gone",
+    });
+
+    expect(state.provider.createRelease).toHaveBeenCalledTimes(1);
+    expect(state.provider.submit).toHaveBeenCalledWith("rel-1");
   });
 });
