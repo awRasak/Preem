@@ -11,6 +11,12 @@ import {
 } from "./mapper";
 import type { DistributionStatus, ProviderReleaseSnapshot } from "./provider";
 import { distributionEligibility, type DistributionEligibility } from "./unlock";
+import {
+  distributionMetadataIssues,
+  preflightDistribution,
+  summarizeDistributionIssues,
+  type DistributionIssue,
+} from "./preflight";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import {
   recordDistributionSpend,
@@ -107,12 +113,17 @@ export async function submitDropForDistribution({
 
   const streetDate = streetDateFor(drop.window_end, streetDateOverride);
 
-  // QC rejects releases without a cover, so never submit without one. Resolve
-  // the bytes before creating the release: a failed download must not leave an
-  // empty draft (and its track credits) behind on the provider.
-  if (!drop.artwork_path) {
-    throw new Error("Add cover artwork before distributing to streaming services.");
+  // Last line of defence at the provider boundary: a release is never created
+  // for metadata that Tunearo's QC will reject. submitDropJob also checks the
+  // assets exist in storage; this pure check catches direct callers.
+  const metadataIssues = distributionMetadataIssues({ drop, tracks, streetDate });
+  if (metadataIssues.length > 0) {
+    throw new Error(summarizeDistributionIssues(metadataIssues));
   }
+
+  // Resolve the cover bytes before creating the release: a failed download
+  // must not leave an empty draft (and its track credits) behind on the
+  // provider.
   const art = await artworkBytes();
   if (!art?.stream) {
     throw new Error("Could not read this drop's cover artwork — please retry.");
@@ -246,6 +257,9 @@ export type SubmitDropJobResult =
       // callers surface the meter, and the daily cron counts it separately).
       code?: "locked";
       locked?: DistributionEligibility;
+      // Present when the local QC gate rejected the drop before any provider
+      // call, so the UI can list every fix instead of one at a time.
+      issues?: DistributionIssue[];
     };
 
 // A 'scheduled' row means "submit in flight" -- set before the provider call,
@@ -324,26 +338,44 @@ export async function submitDropJob({
     }
   }
 
-  // Cover art is mandatory at QC, and distributing without it wastes a track
-  // credit on a guaranteed rejection. Check before claiming the job row.
-  if (!drop.artwork_path) {
-    return {
-      ok: false,
-      error: "Add cover artwork before distributing to streaming services.",
-      status: 400,
-    };
-  }
-
   const { data: trackRows } = await admin
     .from("drop_tracks")
     .select("id, title, track_number, audio_file_path, collaborators, lyrics, lyrics_lrc")
     .eq("drop_id", dropId)
     .order("track_number", { ascending: true });
-  const tracks = ((trackRows ?? []) as TrackForDistribution[]).filter(
-    (t) => t.audio_file_path,
-  );
-  if (tracks.length === 0) {
-    return { ok: false, error: "Drop has no audio to distribute yet.", status: 400 };
+  // Keep every track. The previous filter silently dropped tracks whose audio
+  // was missing, which both under-reported the release and hid the problem;
+  // the QC gate below rejects the whole drop instead.
+  const tracks = (trackRows ?? []) as TrackForDistribution[];
+
+  const settings = await getPlatformSettings(admin);
+  const streetDate = streetDateFor(drop.window_end, streetDateOverride);
+
+  // Local QC gate. Tunearo charges per submitted track and does not refund a
+  // rejection, so prove the release is complete before claiming a job row,
+  // reserving funds or creating a provider draft. The storage check covers
+  // paths that are in the database but whose objects are gone.
+  const preflight = await preflightDistribution({
+    admin,
+    drop: {
+      id: drop.id,
+      title: drop.title,
+      release_type: drop.release_type,
+      genre: drop.genre,
+      window_end: drop.window_end,
+      artwork_path: drop.artwork_path,
+      artist: { stage_name: artistRow?.stage_name ?? "" },
+    },
+    tracks,
+    streetDate,
+  });
+  if (!preflight.ok) {
+    return {
+      ok: false,
+      error: preflight.error ?? "This drop isn't ready for distribution.",
+      status: 400,
+      issues: preflight.issues,
+    };
   }
 
   // Earn-it-or-pay-it gate: the distributor bills per submitted track, so a
@@ -369,7 +401,6 @@ export async function submitDropJob({
   // Backfill the reserve for drops paid/sold before the ledger existed, and
   // cover sales-qualified drops at the moment they are submitted. The unique
   // reserve:<drop_id> key stops a drop that did both from being counted twice.
-  const settings = await getPlatformSettings(admin);
   await reserveDistributionFunds({
     admin,
     dropId,
@@ -378,7 +409,6 @@ export async function submitDropJob({
     ngnPerUsd: settings.ngnPerUsd,
   });
 
-  const streetDate = streetDateFor(drop.window_end, streetDateOverride);
   const warning =
     leadTimeDays(streetDate) < LEAD_TIME_WARN_DAYS
       ? `Street date is ${leadTimeDays(streetDate)} day(s) out -- some stores (notably Boomplay) can take ~2 weeks to ingest, so they may go live late.`

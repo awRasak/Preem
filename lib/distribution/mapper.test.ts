@@ -57,6 +57,24 @@ describe("mapDropToRelease", () => {
     expect(release.tracks[0].artistName).toBe("Tobi Swagz");
     expect(release.tracks[0].lyrics).toBe("[00:01.00] yo");
   });
+
+  it("falls back to Preem when the rights holder setting is blank", () => {
+    const release = mapDropToRelease(
+      {
+        id: "d1",
+        title: "Test Single",
+        release_type: "single",
+        genre: "afrobeats",
+        window_end: null,
+        artwork_path: null,
+        artist: { stage_name: "Tobi Swagz" },
+      },
+      [],
+      "2026-11-01",
+      "   ",
+    );
+    expect(release.rightsHolderName).toBe("Preem");
+  });
 });
 
 describe("leadTimeDays", () => {

@@ -80,7 +80,9 @@ export function mapDropToRelease(
     releaseDate: streetDate,
     labelName: "Preem",
     copyrightYear: new Date(streetDate).getFullYear(),
-    rightsHolderName,
+    // Blank settings rows must still produce a valid C/P line; QC rejected
+    // earlier releases whose copyright_holder was null.
+    rightsHolderName: rightsHolderName?.trim() || "Preem",
     tracks: tracks.map((t) => mapTrackToRelease(t, drop.artist.stage_name)),
   };
 }

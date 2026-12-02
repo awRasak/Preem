@@ -134,6 +134,32 @@ describe("submitDropForDistribution asset attachment", () => {
     expect(state.provider.createRelease).not.toHaveBeenCalled();
   });
 
+  it("refuses a track with no audio before creating a release", async () => {
+    await expect(
+      submitDropForDistribution({
+        drop,
+        tracks: [{ ...track, audio_file_path: null }],
+        artworkBytes: async () => ({ stream: bytes(), path: "x" }),
+        audioBytesFor: async () => null,
+      }),
+    ).rejects.toThrow(/audio file/i);
+
+    expect(state.provider.createRelease).not.toHaveBeenCalled();
+  });
+
+  it("refuses an untitled track before creating a release", async () => {
+    await expect(
+      submitDropForDistribution({
+        drop,
+        tracks: [{ ...track, title: "  " }],
+        artworkBytes: async () => ({ stream: bytes(), path: "x" }),
+        audioBytesFor: async () => ({ stream: bytes(), path: "x" }),
+      }),
+    ).rejects.toThrow(/needs a title/i);
+
+    expect(state.provider.createRelease).not.toHaveBeenCalled();
+  });
+
   it("resumes a draft release on retry instead of creating another", async () => {
     state.provider.getRelease.mockResolvedValue({
       status: "draft",

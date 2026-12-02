@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { resolveGateway, publicKeyForGateway } from "@/lib/geo";
 import { distributionEligibility } from "@/lib/distribution/unlock";
+import { streetDateFor, type TrackForDistribution } from "@/lib/distribution/mapper";
+import { preflightDistribution } from "@/lib/distribution/preflight";
 
 // Start the one-time distribution unlock payment for one of the artist's
 // drops. The amount is priced SERVER-side from the drop's real audio track
@@ -28,29 +30,57 @@ export async function POST(
   const admin = createAdminClient();
   const { data: drop } = await admin
     .from("drops")
-    .select("id, artist_id")
+    .select(
+      "id, artist_id, title, release_type, genre, window_end, artwork_path, artist:artists!drops_artist_id_fkey(stage_name)",
+    )
     .eq("id", id)
     .maybeSingle();
   if (!drop || drop.artist_id !== user.id) {
     return NextResponse.json({ error: "Drop not found" }, { status: 404 });
   }
 
-  const [{ count: trackCount }, settings] = await Promise.all([
+  const [{ data: trackRows }, settings] = await Promise.all([
     admin
       .from("drop_tracks")
-      .select("id", { count: "exact", head: true })
+      .select("id, title, track_number, audio_file_path, collaborators, lyrics, lyrics_lrc")
       .eq("drop_id", id)
-      .not("audio_file_path", "is", null),
+      .order("track_number", { ascending: true }),
     getPlatformSettings(admin),
   ]);
+  const tracks = (trackRows ?? []) as TrackForDistribution[];
 
   const eligibility = await distributionEligibility({
     admin,
     dropId: id,
-    trackCount: trackCount ?? 1,
+    trackCount: Math.max(tracks.filter((t) => t.audio_file_path).length, 1),
   });
   if (eligibility.unlocked) {
     return NextResponse.json({ error: "Already unlocked." }, { status: 409 });
+  }
+
+  // Never take money for a release the local QC gate will refuse. This is the
+  // same preflight submitDropJob runs, so a drop that can pay but can't
+  // distribute fails here instead of after the charge.
+  const artistRow = Array.isArray(drop.artist) ? drop.artist[0] : drop.artist;
+  const preflight = await preflightDistribution({
+    admin,
+    drop: {
+      id: drop.id,
+      title: drop.title,
+      release_type: drop.release_type,
+      genre: drop.genre,
+      window_end: drop.window_end,
+      artwork_path: drop.artwork_path,
+      artist: { stage_name: artistRow?.stage_name ?? "" },
+    },
+    tracks,
+    streetDate: streetDateFor(drop.window_end, null),
+  });
+  if (!preflight.ok) {
+    return NextResponse.json(
+      { error: preflight.error, issues: preflight.issues },
+      { status: 400 },
+    );
   }
 
   const gateway = resolveGateway(req, settings);

@@ -44,7 +44,12 @@ export async function POST(
   });
   if (!result.ok) {
     return NextResponse.json(
-      { error: result.error, code: result.code, locked: result.locked },
+      {
+        error: result.error,
+        code: result.code,
+        locked: result.locked,
+        issues: result.issues,
+      },
       { status: result.status },
     );
   }
