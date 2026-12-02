@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import sharp from "sharp";
 import type { DropForDistribution, TrackForDistribution } from "./mapper";
 
 // Pre-submission QC gate. Tunearo bills per submitted track and does not
@@ -16,8 +17,13 @@ export type DistributionIssueCode =
   | "duplicate_track_number"
   | "artwork_missing"
   | "artwork_unreachable"
+  | "artwork_invalid"
+  | "artwork_too_small"
+  | "artwork_not_square"
   | "audio_missing"
-  | "audio_not_found";
+  | "audio_not_found"
+  | "audio_format"
+  | "metadata_text";
 
 export type DistributionIssue = {
   code: DistributionIssueCode;
@@ -34,6 +40,11 @@ export type DistributionPreflight = {
 
 const STREET_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ASSET_TIMEOUT_MS = 15_000;
+const MIN_ARTWORK_PX = 1400;
+const URL_RE = /(?:https?:\/\/|www\.)\S+/i;
+const SOCIAL_HANDLE_RE = /(^|\s)@[A-Za-z0-9._]{2,}/;
+const FEAT_IN_TITLE_RE = /\b(feat\.?|ft\.?|featuring)\b/i;
+const AUDIO_EXT_RE = /\.(wav|flac|mp3|m4a|aac|aiff|aif|mp4)$/i;
 
 function timeout<T>(work: Promise<T>, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -59,16 +70,28 @@ export function distributionMetadataIssues({
 }): DistributionIssue[] {
   const issues: DistributionIssue[] = [];
 
-  if (!drop.title?.trim()) {
+  const releaseTitle = drop.title?.trim() ?? "";
+  const artistName = drop.artist?.stage_name?.trim() ?? "";
+  if (!releaseTitle) {
     issues.push({
       code: "release_title",
       message: "Add a release title before distributing.",
     });
+  } else if (URL_RE.test(releaseTitle) || SOCIAL_HANDLE_RE.test(releaseTitle)) {
+    issues.push({
+      code: "metadata_text",
+      message: "Remove links or social handles from the release title.",
+    });
   }
-  if (!drop.artist?.stage_name?.trim()) {
+  if (!artistName) {
     issues.push({
       code: "artist_name",
       message: "Add the artist's stage name before distributing.",
+    });
+  } else if (URL_RE.test(artistName) || SOCIAL_HANDLE_RE.test(artistName)) {
+    issues.push({
+      code: "metadata_text",
+      message: "Remove links or social handles from the artist name.",
     });
   }
   if (
@@ -95,13 +118,29 @@ export function distributionMetadataIssues({
 
   const seenNumbers = new Set<number>();
   for (const track of tracks) {
-    const label = track.title?.trim() ? `"${track.title.trim()}"` : "a track";
-    if (!track.title?.trim()) {
+    const trackTitle = track.title?.trim() ?? "";
+    const label = trackTitle ? `"${trackTitle}"` : "a track";
+    if (!trackTitle) {
       issues.push({
         code: "track_title",
         message: "Every track needs a title before distributing.",
         trackId: track.id,
       });
+    } else {
+      if (URL_RE.test(trackTitle) || SOCIAL_HANDLE_RE.test(trackTitle)) {
+        issues.push({
+          code: "metadata_text",
+          message: `Remove links or social handles from ${label}.`,
+          trackId: track.id,
+        });
+      }
+      if (FEAT_IN_TITLE_RE.test(trackTitle)) {
+        issues.push({
+          code: "metadata_text",
+          message: `Move featured artists out of ${label} and into the collaborators field.`,
+          trackId: track.id,
+        });
+      }
     }
     if (!Number.isInteger(track.track_number) || track.track_number < 1) {
       issues.push({
@@ -118,10 +157,17 @@ export function distributionMetadataIssues({
     } else {
       seenNumbers.add(track.track_number);
     }
-    if (!track.audio_file_path?.trim()) {
+    const audioPath = track.audio_file_path?.trim() ?? "";
+    if (!audioPath) {
       issues.push({
         code: "audio_missing",
         message: `Add an audio file for ${label} before distributing.`,
+        trackId: track.id,
+      });
+    } else if (!AUDIO_EXT_RE.test(audioPath.split("?")[0])) {
+      issues.push({
+        code: "audio_format",
+        message: `Audio for ${label} must be WAV, FLAC, MP3, M4A, AAC, or AIFF.`,
         trackId: track.id,
       });
     }
@@ -147,19 +193,56 @@ export async function distributionAssetIssues({
   if (artworkUrl?.trim()) {
     try {
       const res = await timeout(
-        fetch(artworkUrl, {
-          method: "HEAD",
-          signal: AbortSignal.timeout(ASSET_TIMEOUT_MS),
-        }),
+        fetch(artworkUrl, { signal: AbortSignal.timeout(ASSET_TIMEOUT_MS) }),
         "Cover artwork check",
       );
-      const contentType = res.headers.get("content-type") ?? "";
-      if (!res.ok || (contentType && !contentType.startsWith("image/"))) {
+      if (!res.ok) {
         issues.push({
           code: "artwork_unreachable",
           message:
             "Cover artwork couldn't be loaded. Re-upload the image, then try again.",
         });
+      } else {
+        const contentType = res.headers.get("content-type") ?? "";
+        if (contentType && !contentType.startsWith("image/")) {
+          issues.push({
+            code: "artwork_unreachable",
+            message:
+              "Cover artwork couldn't be loaded. Re-upload the image, then try again.",
+          });
+        } else {
+          const buf = Buffer.from(await res.arrayBuffer());
+          try {
+            const meta = await sharp(buf).metadata();
+            const w = meta.width ?? 0;
+            const h = meta.height ?? 0;
+            const fmt = (meta.format ?? "").toLowerCase();
+            if (fmt && !["jpeg", "png"].includes(fmt)) {
+              issues.push({
+                code: "artwork_invalid",
+                message: "Cover artwork must be a JPG or PNG file.",
+              });
+            }
+            if (w < MIN_ARTWORK_PX || h < MIN_ARTWORK_PX) {
+              issues.push({
+                code: "artwork_too_small",
+                message: `Cover artwork must be at least ${MIN_ARTWORK_PX}x${MIN_ARTWORK_PX}px. Current image is ${w}x${h}px.`,
+              });
+            }
+            if (w > 0 && h > 0 && Math.abs(w - h) / Math.max(w, h) > 0.01) {
+              issues.push({
+                code: "artwork_not_square",
+                message: `Cover artwork must be square (1:1). Current image is ${w}x${h}px.`,
+              });
+            }
+          } catch {
+            issues.push({
+              code: "artwork_invalid",
+              message:
+                "Cover artwork file is invalid or unsupported. Re-upload a JPG or PNG image.",
+            });
+          }
+        }
       }
     } catch {
       issues.push({

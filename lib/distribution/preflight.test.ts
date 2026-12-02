@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -45,11 +46,28 @@ function adminWithAudio(missing: string[] = [], zeroByte: string[] = []): Supaba
   } as unknown as SupabaseClient;
 }
 
-function artworkResponse(ok = true, contentType = "image/png") {
+let validPng: Buffer | null = null;
+async function getValidPng(width = 1500, height = 1500) {
+  if (width === 1500 && height === 1500 && validPng) return validPng;
+  const buf = await sharp({
+    create: { width, height, channels: 3, background: { r: 20, g: 20, b: 20 } },
+  })
+    .png()
+    .toBuffer();
+  if (width === 1500 && height === 1500) validPng = buf;
+  return buf;
+}
+
+function artworkResponse({
+  ok = true,
+  contentType = "image/png",
+  body = null as Buffer | null,
+}: { ok?: boolean; contentType?: string; body?: Buffer | null } = {}) {
   return {
     ok,
     status: ok ? 200 : 404,
     headers: new Headers(contentType ? { "content-type": contentType } : {}),
+    arrayBuffer: async () => (body ?? Buffer.alloc(0)).buffer.slice(body?.byteOffset ?? 0, (body?.byteOffset ?? 0) + (body?.byteLength ?? 0)),
   };
 }
 
@@ -93,18 +111,40 @@ describe("distributionMetadataIssues", () => {
     });
     expect(issues.map((issue) => issue.code)).toContain("no_tracks");
   });
+
+  it("rejects links, handles, and featured-artist text in titles", () => {
+    const issues = distributionMetadataIssues({
+      drop: {
+        ...drop,
+        title: "My Song https://x.com/me",
+        artist: { stage_name: "@badhandle" },
+      },
+      tracks: [{ ...track, title: "My Song feat. Someone" }],
+      streetDate: "2026-12-01",
+    });
+    expect(issues.filter((i) => i.code === "metadata_text")).toHaveLength(3);
+  });
+
+  it("rejects unsupported audio formats", () => {
+    const issues = distributionMetadataIssues({
+      drop,
+      tracks: [{ ...track, audio_file_path: "user/track.ogg" }],
+      streetDate: "2026-12-01",
+    });
+    expect(issues.map((i) => i.code)).toContain("audio_format");
+  });
 });
 
 describe("distributionAssetIssues", () => {
   it("passes when the cover loads and every audio object exists", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => artworkResponse()));
+    vi.stubGlobal("fetch", vi.fn(async () => artworkResponse({ body: await getValidPng() })));
     await expect(
       distributionAssetIssues({ admin: adminWithAudio(), artworkUrl: drop.artwork_path, tracks: [track] }),
     ).resolves.toEqual([]);
   });
 
   it("rejects an unreachable cover", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => artworkResponse(false, "text/html")));
+    vi.stubGlobal("fetch", vi.fn(async () => artworkResponse({ ok: false, contentType: "text/html" })));
     const issues = await distributionAssetIssues({
       admin: adminWithAudio(),
       artworkUrl: drop.artwork_path,
@@ -114,7 +154,7 @@ describe("distributionAssetIssues", () => {
   });
 
   it("rejects a cover URL that is not an image", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => artworkResponse(true, "text/html")));
+    vi.stubGlobal("fetch", vi.fn(async () => artworkResponse({ ok: true, contentType: "text/html" })));
     const issues = await distributionAssetIssues({
       admin: adminWithAudio(),
       artworkUrl: drop.artwork_path,
@@ -124,7 +164,7 @@ describe("distributionAssetIssues", () => {
   });
 
   it("rejects audio paths whose storage object is gone", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => artworkResponse()));
+    vi.stubGlobal("fetch", vi.fn(async () => artworkResponse({ body: await getValidPng() })));
     const issues = await distributionAssetIssues({
       admin: adminWithAudio(["user/audio.wav"]),
       artworkUrl: drop.artwork_path,
@@ -136,7 +176,7 @@ describe("distributionAssetIssues", () => {
   });
 
   it("rejects a zero-byte audio object left by a failed upload", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => artworkResponse()));
+    vi.stubGlobal("fetch", vi.fn(async () => artworkResponse({ body: await getValidPng() })));
     const issues = await distributionAssetIssues({
       admin: adminWithAudio([], ["user/audio.wav"]),
       artworkUrl: drop.artwork_path,
@@ -150,7 +190,7 @@ describe("distributionAssetIssues", () => {
 
 describe("preflightDistribution", () => {
   it("combines metadata and asset problems into one actionable error", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => artworkResponse(false)));
+    vi.stubGlobal("fetch", vi.fn(async () => artworkResponse({ ok: false })));
     const result = await preflightDistribution({
       admin: adminWithAudio(["user/audio.wav"]),
       drop: { ...drop, artwork_path: null },
@@ -162,5 +202,35 @@ describe("preflightDistribution", () => {
       expect.arrayContaining(["artwork_missing", "track_title", "audio_not_found"]),
     );
     expect(result.error).toMatch(/Also:/);
+  });
+
+  it("rejects artwork that is too small or not square", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => artworkResponse({ body: await getValidPng(1000, 1200) })),
+    );
+    const result = await preflightDistribution({
+      admin: adminWithAudio(),
+      drop,
+      tracks: [track],
+      streetDate: "2026-12-01",
+    });
+    expect(result.issues.map((issue) => issue.code)).toEqual(
+      expect.arrayContaining(["artwork_too_small", "artwork_not_square"]),
+    );
+  });
+
+  it("rejects invalid artwork bytes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => artworkResponse({ body: Buffer.from("not-an-image") })),
+    );
+    const result = await preflightDistribution({
+      admin: adminWithAudio(),
+      drop,
+      tracks: [track],
+      streetDate: "2026-12-01",
+    });
+    expect(result.issues.map((issue) => issue.code)).toContain("artwork_invalid");
   });
 });
