@@ -3,19 +3,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   distributionEligibility,
   markDistributionUnlockSuccess,
+  PAID_UNLOCK_PER_TRACK_KOBO,
   perTrackPriceKobo,
   perTrackThresholdKobo,
+  SALES_THRESHOLD_PER_TRACK_KOBO,
 } from "./unlock";
 
 const NGN_PER_USD = 1500;
 const COMMISSION_BPS = 2000; // 20% platform default
 
-// Per-track numbers at the defaults:
-//   cost   = $0.50        -> 75,000 kobo (₦750)
-//   price  = cost x 2     -> 150,000 kobo (₦1,500), already on the ₦500 step
-//   floor  = cost / 20%   -> 375,000 kobo -> rounded up to ₦4,000
-const PRICE_PER_TRACK = 150_000;
-const THRESHOLD_PER_TRACK = 400_000;
+const PRICE_PER_TRACK = PAID_UNLOCK_PER_TRACK_KOBO; // ₦2,000
+const THRESHOLD_PER_TRACK = SALES_THRESHOLD_PER_TRACK_KOBO; // ₦5,000
 
 type FakeState = {
   unlock?: { status: string } | null;
@@ -63,27 +61,14 @@ function fakeAdmin(state: FakeState): SupabaseClient {
 }
 
 describe("unlock pricing", () => {
-  it("charges 2x the distributor cost per track at the default FX rate", () => {
-    expect(perTrackPriceKobo(NGN_PER_USD)).toBe(PRICE_PER_TRACK);
+  it("charges a fixed ₦2,000 per track for paid unlock", () => {
+    expect(perTrackPriceKobo(NGN_PER_USD)).toBe(200_000);
+    expect(perTrackPriceKobo(9999)).toBe(200_000);
   });
 
-  it("rounds the fee up to clean 500-naira steps", () => {
-    // cost = 82,500 kobo x2 = 165,000 -> next ₦500 step = 200,000
-    expect(perTrackPriceKobo(1650)).toBe(200_000);
-  });
-
-  it("scales the threshold to the sales where commission covers cost", () => {
-    expect(perTrackThresholdKobo(NGN_PER_USD, COMMISSION_BPS)).toBe(THRESHOLD_PER_TRACK);
-  });
-
-  it("never divides by a zero commission (huge-but-finite threshold)", () => {
-    const t = perTrackThresholdKobo(NGN_PER_USD, 0);
-    expect(Number.isFinite(t)).toBe(true);
-    expect(t).toBeGreaterThanOrEqual(THRESHOLD_PER_TRACK);
-  });
-
-  it("a 10% commission needs exactly double the sales", () => {
-    expect(perTrackThresholdKobo(NGN_PER_USD, 1000)).toBe(750_000);
+  it("uses a fixed ₦5,000 sales threshold per track", () => {
+    expect(perTrackThresholdKobo(NGN_PER_USD, COMMISSION_BPS)).toBe(500_000);
+    expect(perTrackThresholdKobo(NGN_PER_USD, 0)).toBe(500_000);
   });
 });
 
@@ -98,21 +83,21 @@ describe("distributionEligibility", () => {
     expect(el.by).toBeNull();
     expect(el.thresholdKobo).toBe(THRESHOLD_PER_TRACK * 2);
     expect(el.priceKobo).toBe(PRICE_PER_TRACK * 2);
-    expect(el.hint).toContain("₦8,000"); // formatted threshold
-    expect(el.hint).toContain("₦3,000"); // formatted fee
+    expect(el.hint).toContain("₦10,000"); // formatted threshold
+    expect(el.hint).toContain("₦4,000"); // formatted fee
   });
 
   it("unlocks by sales once cumulative sales reach the threshold", async () => {
     const el = await distributionEligibility({
       admin: fakeAdmin({
-        sales: [{ amount_kobo: 500_000 }, { amount_kobo: 300_000 }],
+        sales: [{ amount_kobo: 600_000 }, { amount_kobo: 400_000 }],
       }),
       dropId: "d1",
       trackCount: 2,
     });
     expect(el.unlocked).toBe(true);
     expect(el.by).toBe("sales");
-    expect(el.salesKobo).toBe(800_000);
+    expect(el.salesKobo).toBe(1_000_000);
   });
 
   it("stays locked for a pending (unpaid) unlock row", async () => {

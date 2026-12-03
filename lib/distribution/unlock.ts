@@ -3,32 +3,28 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { sendDistributionUnlockReceiptEmail } from "@/lib/email";
 import { formatNaira } from "@/lib/format";
 import { reserveDistributionFunds } from "./credits";
-import { DISTRIB_PER_TRACK_USD } from "./pricing";
 
-export { DISTRIB_PER_TRACK_USD } from "./pricing";
-
-// Tunearo bills $0.50 per submitted track. Two ways to earn distribution,
-// both priced off the live ngn_per_usd in platform settings:
+// Tunearo bills $0.50 per submitted track. Two ways to earn distribution:
 //
-//  - Paid unlock: a one-time flat fee at 2x cost (the extra covers FX
-//    movement between pricing and the actual charge).
-//  - Sales threshold: the drop sales volume at which Preem's own drop
-//    commission alone would have covered the cost (cost / commission),
-//    rounded up to clean 500-naira steps. Sold-out artists distribute free.
-const STEP_KOBO = 50_000; // 500 naira
+//  - Paid unlock: fixed one-time fee per track with audio.
+//  - Sales threshold: drop reaches this much cumulative sales per track.
+//    Priced so Preem's commission covers the distributor cost with room for
+//    gateway fees and FX movement.
+export const PAID_UNLOCK_PER_TRACK_KOBO = 200_000; // ₦2,000
+export const SALES_THRESHOLD_PER_TRACK_KOBO = 500_000; // ₦5,000
 
-export function perTrackPriceKobo(ngnPerUsd: number): number {
-  const costKobo = ngnPerUsd * DISTRIB_PER_TRACK_USD * 100;
-  return Math.ceil((costKobo * 2) / STEP_KOBO) * STEP_KOBO;
+export function perTrackPriceKobo(_ngnPerUsd?: number): number {
+  void _ngnPerUsd;
+  return PAID_UNLOCK_PER_TRACK_KOBO;
 }
 
-export function perTrackThresholdKobo(ngnPerUsd: number, dropCommissionBps: number): number {
-  const costKobo = ngnPerUsd * DISTRIB_PER_TRACK_USD * 100;
-  // Sales S where S * commission/10000 == cost. Floor the commission so a
-  // 0/1bps misconfiguration can't divide by zero -- a near-zero commission
-  // simply means a very high (honest) threshold.
-  const bps = Math.max(dropCommissionBps, 100);
-  return Math.ceil((costKobo * 10000) / bps / STEP_KOBO) * STEP_KOBO;
+export function perTrackThresholdKobo(
+  _ngnPerUsd?: number,
+  _dropCommissionBps?: number,
+): number {
+  void _ngnPerUsd;
+  void _dropCommissionBps;
+  return SALES_THRESHOLD_PER_TRACK_KOBO;
 }
 
 export type DistributionEligibility = {
