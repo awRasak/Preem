@@ -22,7 +22,7 @@ const schema = z.object({
   description: z.string().trim().nullable(),
   genre: genreSchema,
   secondaryGenre: genreSchema.nullable(),
-  artworkPath: z.string().nullable().optional(),
+  artworkPath: z.string().trim().min(1).optional(),
   minPriceNaira: z.number().positive(),
   isExclusive: z.boolean(),
   // Must be a bare YYYY-MM-DD date -- it's concatenated with a time and
@@ -87,18 +87,22 @@ export async function PATCH(
         ? new Date(`${input.releaseDate}T23:59:59`).toISOString()
         : null;
 
+  const updatePayload: Record<string, unknown> = {
+    title: input.title,
+    description: input.description || null,
+    genre: input.genre,
+    secondary_genre: input.secondaryGenre,
+    min_price_kobo: minPriceKobo,
+    is_exclusive: isExclusive,
+    window_end: windowEnd,
+  };
+  if (input.artworkPath !== undefined) {
+    updatePayload.artwork_path = input.artworkPath;
+  }
+
   const { error: dropError } = await supabase
     .from("drops")
-    .update({
-      title: input.title,
-      description: input.description || null,
-      genre: input.genre,
-      secondary_genre: input.secondaryGenre,
-      artwork_path: input.artworkPath,
-      min_price_kobo: minPriceKobo,
-      is_exclusive: isExclusive,
-      window_end: windowEnd,
-    })
+    .update(updatePayload)
     .eq("id", id)
     .eq("artist_id", user.id);
 

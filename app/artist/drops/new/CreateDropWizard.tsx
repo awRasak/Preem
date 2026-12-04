@@ -268,6 +268,10 @@ export default function CreateDropWizard() {
         setError("Fill in the required fields before publishing.");
         return;
       }
+      if (!state.artworkFile) {
+        setError("Add cover artwork before publishing.");
+        return;
+      }
     } else if (!state.title.trim()) {
       setError("Add a title before saving.");
       return;
@@ -515,7 +519,8 @@ export default function CreateDropWizard() {
   const primaryDisabled =
     (step === 1 && !step1Valid()) ||
     (step === 2 && !step2Valid()) ||
-    (step === 3 && !step3Valid());
+    (step === 3 && !step3Valid()) ||
+    (step === 4 && !state.artworkFile);
 
   return (
     <>

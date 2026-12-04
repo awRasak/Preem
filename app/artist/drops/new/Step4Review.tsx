@@ -20,6 +20,11 @@ export function Step4Review({ state }: { state: WizardState }) {
       <div className="mb-6 max-w-xs">
         <PreviewCard state={state} />
       </div>
+      {!state.artworkFile && (
+        <p className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">
+          Add cover artwork before publishing. Go back to the first step to upload it.
+        </p>
+      )}
 
       {state.releaseType !== "single" && (
         <div className="mb-4 divide-y divide-line rounded-xl border border-line">

@@ -139,9 +139,11 @@ export default async function MarketplacePage() {
 
   // One song per artist in the marquee: if an artist has multiple drops,
   // only their most recent one shows (drops are created_at DESC, so the
-  // first occurrence per artist is the newest).
+  // first occurrence per artist is the newest). Drops without cover art
+  // never appear in the hero marquee.
   const seenArtists = new Set<string>();
   const oneDropPerArtist = chosenDrops.filter((d) => {
+    if (!d.artwork_path?.trim()) return false;
     if (!d.artist_id || seenArtists.has(d.artist_id)) return false;
     seenArtists.add(d.artist_id);
     return true;

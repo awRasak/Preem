@@ -18,7 +18,7 @@ const schema = z.object({
   secondaryGenre: z.enum(genreValues).nullable(),
   status: z.enum(["draft", "published"]),
   minPriceNaira: z.number().positive(),
-  artworkPath: z.string().trim().nullable(),
+  artworkPath: z.string().trim().min(1).nullable(),
   isExclusive: z.boolean(),
   releaseDate: z
     .string()
@@ -74,6 +74,13 @@ export async function POST(req: Request) {
     input.status === "published" && !input.isExclusive && input.releaseDate
       ? new Date(`${input.releaseDate}T23:59:59`).toISOString()
       : null;
+
+  if (input.status === "published" && !input.artworkPath) {
+    return NextResponse.json(
+      { error: "Add cover artwork before publishing." },
+      { status: 400 },
+    );
+  }
 
   const { data: drop, error: dropError } = await supabase
     .from("drops")

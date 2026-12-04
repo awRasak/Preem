@@ -20,12 +20,18 @@ export async function POST(
   const { id } = await params;
   const { data: drop } = await supabase
     .from("drops")
-    .select("id, status, presave_enabled")
+    .select("id, status, presave_enabled, artwork_path")
     .eq("id", id)
     .eq("artist_id", user.id)
     .single();
   if (!drop) {
     return NextResponse.json({ error: "Drop not found" }, { status: 404 });
+  }
+  if (!drop.artwork_path?.trim()) {
+    return NextResponse.json(
+      { error: "Add cover artwork before publishing." },
+      { status: 400 },
+    );
   }
 
   const { error } = await supabase
