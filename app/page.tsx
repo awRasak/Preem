@@ -128,15 +128,17 @@ export default async function MarketplacePage() {
     })),
   }));
 
-  // Admin-curated picks come first. Then fill remaining slots with the
-  // latest cover-art drop from other artists so the marquee stays full.
+  // Admin-curated picks override auto-fill when any are saved.
+  // Otherwise fall back to the latest cover-art drop per artist.
   // One drop per artist: the first (newest) eligible drop wins.
   const marqueeLimit = 20;
   const eligibleDrops = drops.filter((d) => d.artwork_path?.trim());
 
   const featuredDrops = eligibleDrops.filter((d) => d.featured_on_marquee);
   const featuredShows = previewShows.filter((s) => s.featured).slice(0, marqueeLimit);
-  const chosenShows = featuredShows.length ? featuredShows : previewShows;
+  const hasCuratedDrops = featuredDrops.length > 0;
+  const hasCuratedShows = featuredShows.length > 0;
+  const chosenShows = hasCuratedShows ? featuredShows : previewShows;
 
   const seenArtists = new Set<string>();
   const oneDropPerArtist: typeof drops = [];
@@ -148,10 +150,11 @@ export default async function MarketplacePage() {
     oneDropPerArtist.push(d);
   };
 
-  // Featured picks first (admin order is newest-first from query).
-  for (const d of featuredDrops) addDrop(d);
-  // Fill the rest with other artists' latest drops.
-  for (const d of eligibleDrops) addDrop(d);
+  if (hasCuratedDrops) {
+    for (const d of featuredDrops) addDrop(d);
+  } else {
+    for (const d of eligibleDrops) addDrop(d);
+  }
 
   const marqueeItems = [
     ...oneDropPerArtist.map((d) => ({ kind: "drop" as const, drop: d })),

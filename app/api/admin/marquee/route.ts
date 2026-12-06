@@ -6,14 +6,13 @@ import { parseBody } from "@/lib/http";
 
 export const revalidate = 0;
 
-const toggleSchema = z.object({
-  kind: z.enum(["drop", "show"]),
-  id: z.string().uuid(),
-  featured: z.boolean(),
+const saveSchema = z.object({
+  dropIds: z.array(z.string().uuid()).max(200),
+  showIds: z.array(z.string().uuid()).max(200),
 });
 
 // Admin-curated homepage marquee: list published drops/shows with their
-// featured flag, and toggle individual items on/off.
+// featured flag, and save the selected set.
 export async function GET() {
   const adminUser = await requireAdmin();
   if (!adminUser) {
@@ -76,17 +75,45 @@ export async function POST(req: Request) {
   if (!adminUser) {
     return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   }
-  const parsed = await parseBody(req, toggleSchema);
+  const parsed = await parseBody(req, saveSchema);
   if (!parsed.ok) return parsed.response;
 
   const admin = createAdminClient();
-  const table = parsed.data.kind === "drop" ? "drops" : "shows";
-  const { error } = await admin
-    .from(table)
-    .update({ featured_on_marquee: parsed.data.featured })
-    .eq("id", parsed.data.id);
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  const { dropIds, showIds } = parsed.data;
+
+  const { error: clearDropsError } = await admin
+    .from("drops")
+    .update({ featured_on_marquee: false })
+    .eq("status", "published")
+    .eq("featured_on_marquee", true);
+  if (clearDropsError) {
+    return NextResponse.json({ error: clearDropsError.message }, { status: 500 });
   }
+
+  const { error: clearShowsError } = await admin
+    .from("shows")
+    .update({ featured_on_marquee: false })
+    .eq("status", "published")
+    .eq("featured_on_marquee", true);
+  if (clearShowsError) {
+    return NextResponse.json({ error: clearShowsError.message }, { status: 500 });
+  }
+
+  if (dropIds.length > 0) {
+    const { error } = await admin
+      .from("drops")
+      .update({ featured_on_marquee: true })
+      .in("id", dropIds);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  if (showIds.length > 0) {
+    const { error } = await admin
+      .from("shows")
+      .update({ featured_on_marquee: true })
+      .in("id", showIds);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
   return NextResponse.json({ ok: true });
 }
