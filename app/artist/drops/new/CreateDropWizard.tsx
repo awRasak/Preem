@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
@@ -135,9 +135,14 @@ export default function CreateDropWizard() {
     setResumeOffer(null);
   }
 
-  function patch(p: Partial<WizardState>) {
+  const patch = useCallback((p: Partial<WizardState>) => {
     setState((s) => ({ ...s, ...p }));
-  }
+  }, []);
+
+  const owner = useMemo(
+    () => (userId ? { id: userId, stageName: ownerName || "You" } : null),
+    [userId, ownerName],
+  );
 
   function handleDiscard() {
     clearAutosave();
@@ -560,14 +565,14 @@ export default function CreateDropWizard() {
               <Step2TrackDetails
                 state={state}
                 onChange={patch}
-                owner={userId ? { id: userId, stageName: ownerName || "You" } : null}
+                owner={owner}
               />
             )}
             {step === 3 && (
               <Step3Pricing
                 state={state}
                 onChange={patch}
-                owner={userId ? { id: userId, stageName: ownerName || "You" } : null}
+                owner={owner}
               />
             )}
             {step === 4 && <Step4Review state={state} />}
