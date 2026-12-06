@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronUp, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -95,6 +96,16 @@ export function DropHeaderEditable({
     setEditTracks((rows) => rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   }
 
+  function moveTrack(index: number, direction: -1 | 1) {
+    setEditTracks((rows) => {
+      const next = [...rows];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return rows;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
+
   async function handleArtworkChange(file: File | null) {
     const prepared = file ? await prepareArtworkFile(file) : null;
     setArtworkFile(prepared);
@@ -136,6 +147,7 @@ export function DropHeaderEditable({
         collaborators: t.collaborators || null,
         lyrics: t.lyrics || null,
         minPriceNaira: Number(t.minPriceNaira) || 0,
+        trackNumber: i + 1,
       }));
 
       const res = await fetch(`/api/artist/drops/${drop.id}`, {
@@ -386,7 +398,29 @@ export function DropHeaderEditable({
           <div className="divide-y divide-line rounded-xl border border-line">
             {editTracks.map((t, i) => (
               <div key={t.id} className="p-3">
-                <p className="mb-2 text-xs font-bold text-muted">Track {i + 1}</p>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-muted">Track {i + 1}</p>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => moveTrack(i, -1)}
+                      disabled={i === 0}
+                      className="rounded p-1 text-muted hover:text-paper disabled:opacity-30"
+                      aria-label="Move track up"
+                    >
+                      <ChevronUp className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveTrack(i, 1)}
+                      disabled={i === editTracks.length - 1}
+                      className="rounded p-1 text-muted hover:text-paper disabled:opacity-30"
+                      aria-label="Move track down"
+                    >
+                      <ChevronDown className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
                 <Field label="Title">
                   <Input value={t.title} onChange={(e) => patchTrack(t.id, { title: e.target.value })} />
                 </Field>

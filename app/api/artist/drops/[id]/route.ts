@@ -15,6 +15,7 @@ const trackSchema = z.object({
   collaborators: z.string().trim().nullable(),
   lyrics: z.string().trim().nullable(),
   minPriceNaira: z.number().positive(),
+  trackNumber: z.number().int().min(1).optional(),
 });
 
 const schema = z.object({
@@ -112,17 +113,19 @@ export async function PATCH(
 
   for (const track of input.tracks ?? []) {
     const { lyrics, lyricsLrc } = splitLyrics(track.lyrics);
+    const payload: Record<string, unknown> = {
+      title: track.title,
+      collaborators: track.collaborators || null,
+      lyrics,
+      lyrics_lrc: lyricsLrc,
+      min_price_kobo: hasSales
+        ? undefined
+        : Math.round(track.minPriceNaira * 100),
+    };
+    if (track.trackNumber !== undefined) payload.track_number = track.trackNumber;
     const { error: trackError } = await supabase
       .from("drop_tracks")
-      .update({
-        title: track.title,
-        collaborators: track.collaborators || null,
-        lyrics,
-        lyrics_lrc: lyricsLrc,
-        min_price_kobo: hasSales
-          ? undefined
-          : Math.round(track.minPriceNaira * 100),
-      })
+      .update(payload)
       .eq("id", track.id)
       .eq("drop_id", id);
     if (trackError) {
