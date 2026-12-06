@@ -20,7 +20,7 @@ import { artworkFallback } from "@/lib/placeholder";
 import { organizationJsonLd, safeJsonLd } from "@/lib/seo";
 import type { Drop } from "@/lib/types";
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },

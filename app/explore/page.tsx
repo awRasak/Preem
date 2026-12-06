@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ExploreTabs } from "./ExploreTabs";
 import type { Artist, Drop } from "@/lib/types";
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Explore — Nigerian artists, drops, tickets & live shows | Preem",
@@ -17,12 +17,27 @@ export const metadata: Metadata = {
 
 export default async function ExplorePage() {
   const supabase = await createClient();
+  const admin = createAdminClient();
+  const nowIso = new Date().toISOString();
 
-  const { data: dropsData } = await supabase
-    .from("drops")
-    .select("*, artist:artists!drops_artist_id_fkey(id, stage_name, avatar_url, approval_status)")
-    .eq("status", "published")
-    .order("created_at", { ascending: false });
+  const [{ data: dropsData }, { data: artistsData }, { data: showsData }] = await Promise.all([
+    supabase
+      .from("drops")
+      .select("*, artist:artists!drops_artist_id_fkey(id, stage_name, avatar_url, approval_status)")
+      .eq("status", "published")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("artists")
+      .select("*")
+      .eq("approval_status", "approved")
+      .order("stage_name", { ascending: true }),
+    supabase
+      .from("shows")
+      .select("*, artist:artists!shows_artist_id_fkey(id, stage_name, avatar_url), tiers:show_ticket_tiers(id, name, price_kobo, quantity, design, design_image_path, sort_order)")
+      .eq("status", "published")
+      .gte("start_at", nowIso)
+      .order("start_at", { ascending: true }),
+  ]);
 
   const drops = ((dropsData ?? []) as (Drop & {
     artist: {
@@ -33,23 +48,7 @@ export default async function ExplorePage() {
     } | null;
   })[]).filter((d) => d.artist?.approval_status === "approved");
 
-  const { data: artistsData } = await supabase
-    .from("artists")
-    .select("*")
-    .eq("approval_status", "approved")
-    .order("stage_name", { ascending: true });
-
   const artists = (artistsData ?? []) as Artist[];
-
-  // Shows need an admin-client pass for sold counts (show_tickets has no
-  // anonymous RLS policy).
-  const admin = createAdminClient();
-  const { data: showsData } = await supabase
-    .from("shows")
-    .select("*, artist:artists!shows_artist_id_fkey(id, stage_name, avatar_url), tiers:show_ticket_tiers(id, name, price_kobo, quantity, design, design_image_path, sort_order)")
-    .eq("status", "published")
-    .gte("start_at", new Date().toISOString())
-    .order("start_at", { ascending: true });
 
   const showIds = (showsData ?? []).map((s) => s.id);
   const { data: soldTickets } =

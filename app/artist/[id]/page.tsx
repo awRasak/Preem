@@ -48,7 +48,7 @@ const SOCIAL_LINKS = [
   { key: "facebook_url", label: "Facebook", Icon: FacebookIcon },
 ] as const;
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
