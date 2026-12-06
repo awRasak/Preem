@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Field, Input } from "@/components/Field";
 import { DateTimePicker } from "@/components/DateTimePicker";
 import { SplitSheetEditor } from "@/components/SplitSheetEditor";
@@ -20,6 +21,28 @@ export function Step3Pricing({
 }) {
   const isExclusive = state.dropType === "exclusive";
   const isSingle = state.releaseType === "single";
+  const hasSplit =
+    (state.singleSplitArtists?.length ?? 0) > 0 || (state.singleSplitInvites?.length ?? 0) > 0;
+  const [splitOpen, setSplitOpen] = useState(hasSplit);
+  const [autoOpened, setAutoOpened] = useState(false);
+
+  function maybeAutoOpen(next: Partial<WizardState>) {
+    if (autoOpened || hasSplit || splitOpen) return;
+    const nextPrice = next.minPriceNaira ?? state.minPriceNaira;
+    const nextExclusive = next.dropType ? next.dropType === "exclusive" : isExclusive;
+    const nextDate = next.releaseDate ?? state.releaseDate;
+    const minKobo = Math.round((Number(nextPrice) || 0) * 100);
+    const ready = minKobo >= MIN_CHECKOUT_KOBO && (nextExclusive || Boolean(nextDate));
+    if (ready) {
+      setSplitOpen(true);
+      setAutoOpened(true);
+    }
+  }
+
+  function patch(p: Partial<WizardState>) {
+    maybeAutoOpen(p);
+    onChange(p);
+  }
 
   return (
     <div>
@@ -106,6 +129,9 @@ export function Step3Pricing({
             onChange={(singleSplitArtists, singleSplitInvites) =>
               onChange({ singleSplitArtists, singleSplitInvites })
             }
+            collapsible
+            open={splitOpen}
+            onOpenChange={setSplitOpen}
           />
         </div>
       )}

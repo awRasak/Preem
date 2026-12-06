@@ -68,17 +68,31 @@ export function SplitSheetEditor({
   splits,
   invites,
   onChange,
+  collapsible = false,
+  defaultOpen = true,
+  open: controlledOpen,
+  onOpenChange,
 }: {
   owner: { id: string; stageName: string };
   splits: SheetArtist[];
   invites: SheetInvite[];
   onChange: (splits: SheetArtist[], invites: SheetInvite[]) => void;
+  collapsible?: boolean;
+  defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SheetArtist[]>([]);
   const [searching, setSearching] = useState(false);
   const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const isOpen = controlledOpen ?? internalOpen;
+  const setIsOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
 
   const othersTotal = [...splits, ...invites].reduce((s, x) => s + x.shareBps, 0);
   const hasRows = splits.length + invites.length > 0;
@@ -119,14 +133,38 @@ export function SplitSheetEditor({
     setInviteEmail("");
   }
 
+  const summary = hasRows
+    ? `${splits.length + invites.length} contributor${splits.length + invites.length === 1 ? "" : "s"} · ${toPercent(Math.max(ownerBps, 0))}% you`
+    : "100% you (no other artists)";
+
+  const header = (
+    <div className="flex items-start justify-between gap-3">
+      <div>
+        <p className="text-xs font-bold">Revenue split <span className="font-normal text-muted">(optional)</span></p>
+        <p className="mt-1 text-xs text-muted">
+          {collapsible && !isOpen
+            ? summary
+            : "Who gets paid when this track sells. Add other artists only if you’re splitting this track."}
+        </p>
+      </div>
+      {collapsible && (
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          className="flex-shrink-0 rounded-full border border-line px-3 py-1 text-[11px] font-bold text-muted hover:text-paper"
+          aria-expanded={isOpen}
+        >
+          {isOpen ? "Hide" : hasRows ? "Edit" : "Add split"}
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className="rounded-xl border border-line bg-surface p-4">
-      <p className="mb-1 text-xs font-bold">Revenue split</p>
-      <p className="mb-3 text-xs text-muted">
-        Who gets paid when this track sells. They&apos;ll be notified when
-        money moves -- anyone off Preem gets an invite to join and claim.
-      </p>
-
+      {header}
+      {(!collapsible || isOpen) && (
+      <div className="mt-3">
       <ul className="mb-3 space-y-2">
         <li className="flex items-center justify-between gap-2 text-sm">
           <span className="font-bold">
@@ -272,6 +310,8 @@ export function SplitSheetEditor({
         They get an email to join Preem and claim their share. Unclaimed money
         stays held until they do.
       </p>
+      </div>
+      )}
     </div>
   );
 }

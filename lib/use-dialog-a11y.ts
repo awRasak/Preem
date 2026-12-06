@@ -22,6 +22,10 @@ export function useDialogA11y({
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -46,7 +50,7 @@ export function useDialogA11y({
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape" && !disableEscape) {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key !== "Tab") return;
@@ -68,7 +72,7 @@ export function useDialogA11y({
     }
 
     document.addEventListener("keydown", onKeyDown);
-    // Initial focus
+    // Initial focus only when the dialog opens.
     const container = containerRef.current;
     if (container) {
       const first = container.querySelector<HTMLElement>(
@@ -83,7 +87,7 @@ export function useDialogA11y({
       for (const el of inerted) el.removeAttribute("inert");
       previousFocus.current?.focus?.();
     };
-  }, [open, onClose, disableEscape]);
+  }, [open, disableEscape, lockScroll, inertBackground]);
 
   return containerRef;
 }
