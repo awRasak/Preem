@@ -382,15 +382,20 @@ export default function CreateDropWizard() {
       // trackRows[] aligns by index with the drafts below: bundles zip the
       // usable track drafts, singles carry one implicit track row whose
       // sheet drafts live on the wizard state. Mirrors buildTrackRows.
+      const releaseSplitArtists = state.releaseSplitArtists ?? [];
+      const releaseSplitInvites = state.releaseSplitInvites ?? [];
       const sheetDrafts = isBundle
         ? (mode === "publish"
             ? state.tracks
             : state.tracks.filter((t) => t.file && t.title.trim())
-          ).map((t) => ({
-            title: t.title || "Track",
-            splitArtists: t.splitArtists ?? [],
-            splitInvites: t.splitInvites ?? [],
-          }))
+          ).map((t) => {
+            const hasOwnSplit = (t.splitArtists?.length ?? 0) > 0 || (t.splitInvites?.length ?? 0) > 0;
+            return {
+              title: t.title || "Track",
+              splitArtists: hasOwnSplit ? (t.splitArtists ?? []) : releaseSplitArtists,
+              splitInvites: hasOwnSplit ? (t.splitInvites ?? []) : releaseSplitInvites,
+            };
+          })
         : [
             {
               title: state.title || "Track",

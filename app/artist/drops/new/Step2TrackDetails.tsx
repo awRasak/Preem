@@ -113,7 +113,7 @@ export function Step2TrackDetails({
               onClick={() => updateTrack(track.localId, { expanded: !track.expanded })}
               className="text-[11px] font-bold text-muted underline hover:text-paper"
             >
-              {track.expanded ? "Hide" : "Collaborators & lyrics"}
+              {track.expanded ? "Hide details" : "Collaborators, lyrics & revenue split"}
             </button>
             {track.expanded && (
               <div className="mt-3">

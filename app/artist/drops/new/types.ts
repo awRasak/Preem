@@ -41,6 +41,9 @@ export type WizardState = {
   // on a TrackDraft. Same shapes, same autosave treatment.
   singleSplitArtists: { artistId: string; stageName: string; avatarUrl: string | null; shareBps: number }[];
   singleSplitInvites: { name: string; email: string; shareBps: number }[];
+  // EP/album: apply one split to every track (saves re-entering it per track).
+  releaseSplitArtists: { artistId: string; stageName: string; avatarUrl: string | null; shareBps: number }[];
+  releaseSplitInvites: { name: string; email: string; shareBps: number }[];
   minPriceNaira: string;
   releaseDate: string;
   // Pre-save: open a public "coming soon" page on this draft so fans can
@@ -86,6 +89,8 @@ export function initialWizardState(): WizardState {
     tracks: [],
     singleSplitArtists: [],
     singleSplitInvites: [],
+    releaseSplitArtists: [],
+    releaseSplitInvites: [],
     minPriceNaira: "",
     releaseDate: defaultReleaseDate(),
     presaveEnabled: true,
@@ -158,6 +163,10 @@ export function parseDraft(raw: string): RestoredDraft | null {
       artworkFile: null,
       artworkPreviewUrl: null,
       singleAudioFile: null,
+      singleSplitArtists: Array.isArray(s.singleSplitArtists) ? s.singleSplitArtists : [],
+      singleSplitInvites: Array.isArray(s.singleSplitInvites) ? s.singleSplitInvites : [],
+      releaseSplitArtists: Array.isArray((s as WizardState).releaseSplitArtists) ? (s as WizardState).releaseSplitArtists : [],
+      releaseSplitInvites: Array.isArray((s as WizardState).releaseSplitInvites) ? (s as WizardState).releaseSplitInvites : [],
       tracks: (s.tracks ?? []).map((t) => ({
         ...newTrackDraft(typeof t.title === "string" ? t.title : ""),
         ...t,

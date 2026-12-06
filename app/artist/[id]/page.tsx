@@ -111,6 +111,28 @@ export default async function ArtistProfilePage({
     .eq("status", "published")
     .order("created_at", { ascending: false });
 
+  // Drops where this artist is credited via revenue split (joint releases).
+  const admin = createAdminClient();
+  const { data: splitTrackRows } = await admin
+    .from("track_splits")
+    .select("track:drop_tracks!inner(drop_id)")
+    .eq("artist_id", artist.id);
+  const collabDropIds = Array.from(
+    new Set(
+      ((splitTrackRows ?? []) as Array<{ track: { drop_id: string } | { drop_id: string }[] | null }>)
+        .map((r) => (Array.isArray(r.track) ? r.track[0]?.drop_id : r.track?.drop_id))
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ).filter((dropId) => !(drops ?? []).some((d) => d.id === dropId));
+  const { data: collabDrops } = collabDropIds.length
+    ? await supabase
+        .from("drops")
+        .select("*, artist:artists!drops_artist_id_fkey(id, stage_name, avatar_url, approval_status)")
+        .in("id", collabDropIds)
+        .eq("status", "published")
+        .order("created_at", { ascending: false })
+    : { data: [] as unknown[] };
+
   const { data: links } = await supabase
     .from("artist_links")
     .select("*")
@@ -163,7 +185,6 @@ export default async function ArtistProfilePage({
   // Computed with the admin client, server-side only -- amount/email never
   // reach the client, just name + location, per the "not the amounts
   // gifted" requirement.
-  const admin = createAdminClient();
 
   const showIds = (shows ?? []).map((s) => s.id);
   const { data: soldTickets } =
@@ -430,6 +451,19 @@ export default async function ArtistProfilePage({
               <DropCard key={drop.id} drop={{ ...drop, artist }} />
             ))}
           </div>
+        )}
+
+        {((collabDrops ?? []) as Array<Drop & { artist?: { approval_status?: string } | null }>).filter((d) => d.artist?.approval_status === "approved").length > 0 && (
+          <>
+            <h2 className="mb-4 mt-10 text-lg font-bold">Also appears on</h2>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+              {((collabDrops ?? []) as Array<Drop & { artist?: { id: string; stage_name: string; avatar_url: string | null; approval_status?: string } | null }>)
+                .filter((d) => d.artist?.approval_status === "approved")
+                .map((drop) => (
+                  <DropCard key={drop.id} drop={drop as Drop} />
+                ))}
+            </div>
+          </>
         )}
 
         {(merchItems ?? []).length > 0 && (

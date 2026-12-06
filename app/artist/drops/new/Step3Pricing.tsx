@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Field, Input } from "@/components/Field";
 import { DateTimePicker } from "@/components/DateTimePicker";
 import { SplitSheetEditor } from "@/components/SplitSheetEditor";
@@ -21,28 +21,10 @@ export function Step3Pricing({
 }) {
   const isExclusive = state.dropType === "exclusive";
   const isSingle = state.releaseType === "single";
-  const hasSplit =
-    (state.singleSplitArtists?.length ?? 0) > 0 || (state.singleSplitInvites?.length ?? 0) > 0;
+  const hasSplit = isSingle
+    ? (state.singleSplitArtists?.length ?? 0) > 0 || (state.singleSplitInvites?.length ?? 0) > 0
+    : (state.releaseSplitArtists?.length ?? 0) > 0 || (state.releaseSplitInvites?.length ?? 0) > 0;
   const [splitOpen, setSplitOpen] = useState(hasSplit);
-  const [autoOpened, setAutoOpened] = useState(false);
-
-  function maybeAutoOpen(next: Partial<WizardState>) {
-    if (autoOpened || hasSplit || splitOpen) return;
-    const nextPrice = next.minPriceNaira ?? state.minPriceNaira;
-    const nextExclusive = next.dropType ? next.dropType === "exclusive" : isExclusive;
-    const nextDate = next.releaseDate ?? state.releaseDate;
-    const minKobo = Math.round((Number(nextPrice) || 0) * 100);
-    const ready = minKobo >= MIN_CHECKOUT_KOBO && (nextExclusive || Boolean(nextDate));
-    if (ready) {
-      setSplitOpen(true);
-      setAutoOpened(true);
-    }
-  }
-
-  function patch(p: Partial<WizardState>) {
-    maybeAutoOpen(p);
-    onChange(p);
-  }
 
   return (
     <div>
@@ -120,14 +102,23 @@ export function Step3Pricing({
         </label>
       )}
 
-      {isSingle && owner && (
+      {owner && (
         <div className="mt-2">
+          {!isSingle && (
+            <p className="mb-2 text-[11px] text-muted">
+              Joint release? Add the other artist(s) once here and it applies to every track. You can still change a track separately on Step 2.
+            </p>
+          )}
           <SplitSheetEditor
             owner={owner}
-            splits={state.singleSplitArtists ?? []}
-            invites={state.singleSplitInvites ?? []}
-            onChange={(singleSplitArtists, singleSplitInvites) =>
-              onChange({ singleSplitArtists, singleSplitInvites })
+            splits={isSingle ? (state.singleSplitArtists ?? []) : (state.releaseSplitArtists ?? [])}
+            invites={isSingle ? (state.singleSplitInvites ?? []) : (state.releaseSplitInvites ?? [])}
+            onChange={(artists, invites) =>
+              onChange(
+                isSingle
+                  ? { singleSplitArtists: artists, singleSplitInvites: invites }
+                  : { releaseSplitArtists: artists, releaseSplitInvites: invites },
+              )
             }
             collapsible
             open={splitOpen}
