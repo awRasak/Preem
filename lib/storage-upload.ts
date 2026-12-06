@@ -38,8 +38,17 @@ function storageUpload(
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) onPercent(Math.round((e.loaded / e.total) * 100));
     };
-    xhr.onload = () =>
-      xhr.status < 300 ? resolve() : reject(new Error(`Storage error (${xhr.status})`));
+    xhr.onload = () => {
+      if (xhr.status < 300) return resolve();
+      let detail = "";
+      try {
+        const body = JSON.parse(xhr.responseText);
+        detail = body?.message || body?.error || body?.msg || "";
+      } catch {
+        detail = (xhr.responseText || "").slice(0, 120);
+      }
+      reject(new Error(`Storage error (${xhr.status})${detail ? `: ${detail}` : ""}`));
+    };
     xhr.onerror = () => reject(new Error("Network error during upload"));
     xhr.send(file);
   });
