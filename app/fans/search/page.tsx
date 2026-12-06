@@ -8,7 +8,7 @@ import { artworkFallback } from "@/lib/placeholder";
 import { ArtistCircle } from "@/components/ArtistCircle";
 import { dropPath } from "@/lib/slug";
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 export default async function FanSearchPage({
   searchParams,

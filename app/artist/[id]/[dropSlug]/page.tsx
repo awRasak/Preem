@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
@@ -5,9 +6,9 @@ import { isUuid, dropPath } from "@/lib/slug";
 import { dropShareMetadata } from "@/lib/seo";
 import DropView from "@/app/drop/[id]/DropView";
 
-export const revalidate = 0;
+export const revalidate = 60;
 
-async function resolveIds(artistSlug: string, dropSlug: string) {
+const resolveIds = cache(async function resolveIds(artistSlug: string, dropSlug: string) {
   const supabase = await createClient();
 
   const base = supabase.from("artists").select("id").eq("approval_status", "approved");
@@ -31,7 +32,7 @@ async function resolveIds(artistSlug: string, dropSlug: string) {
         .maybeSingle();
 
   return drop ? { artistId: artist.id, dropId: drop.id } : null;
-}
+});
 
 export async function generateMetadata({
   params,

@@ -5,7 +5,7 @@ import { isUuid, trackPath } from "@/lib/slug";
 import { dropShareMetadata } from "@/lib/seo";
 import DropView from "@/app/drop/[id]/DropView";
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 async function resolveTrack(artistSlug: string, dropSlug: string, trackSlug: string) {
   const supabase = await createClient();

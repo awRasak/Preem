@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -12,7 +13,7 @@ import { formatNaira, formatShowDate } from "@/lib/format";
 import { artworkFallback } from "@/lib/placeholder";
 import { artistPath, isUuid, showPath } from "@/lib/slug";
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://preem.ng";
 
@@ -43,7 +44,7 @@ type Resolved = {
   soldCount: number;
 };
 
-async function resolveShow(idOrSlug: string): Promise<Resolved | null> {
+const resolveShow = cache(async function resolveShow(idOrSlug: string): Promise<Resolved | null> {
   const supabase = await createClient();
   const base = supabase
     .from("shows")
@@ -91,7 +92,7 @@ async function resolveShow(idOrSlug: string): Promise<Resolved | null> {
   }));
 
   return { show: { ...show, tiers, times: show.times ?? [] }, artist, soldCount: totalSold };
-}
+});
 
 export async function generateMetadata({
   params,

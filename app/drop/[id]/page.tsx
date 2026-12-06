@@ -8,7 +8,7 @@ import { PreSaveView } from "./PreSaveView";
 // lands on the public "coming soon" page; once published it upgrades to the
 // canonical human-readable drop URL -- so a link copied during pre-save keeps
 // working and spreads the pretty form even after release.
-export const revalidate = 0;
+export const revalidate = 60;
 
 export default async function DropEntry({
   params,

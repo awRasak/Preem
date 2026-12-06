@@ -57,22 +57,37 @@ export default async function DropView({
 
   if (!drop || drop.artist?.approval_status !== "approved") notFound();
 
-  // Display-only USD rate for the checkout form (diaspora fans).
-  const settings = await getPlatformSettings(supabase);
-
   const live = isDropLive(drop.window_end);
   const artistId = drop.artist?.id ?? drop.artist_id;
   const artistName = drop.artist?.stage_name ?? "";
 
-  // Signed-in fan (via post-purchase email OTP) already owning this drop —
-  // checked so "Buy access" can become "Listen now" instead of asking them
-  // to pay again. Matched by linked account AND verified session email, so
-  // guest purchases that skipped OTP linking still count. Reads go through
-  // the admin client constrained to this session's own identity, because
-  // user RLS only sees fan_user_id rows and would miss the email matches.
-  const {
-    data: { user: fan },
-  } = await supabase.auth.getUser();
+  // Independent reads in parallel.
+  const [settings, { data: { user: fan } }, { data: tracksData }, { data: links }, { data: moreData }] =
+    await Promise.all([
+      getPlatformSettings(supabase),
+      supabase.auth.getUser(),
+      supabase
+        .from("drop_tracks")
+        .select("*")
+        .eq("drop_id", drop.id)
+        .order("track_number", { ascending: true }),
+      supabase
+        .from("artist_links")
+        .select("*")
+        .eq("artist_id", drop.artist_id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("drops")
+        .select("*, artist:artists!drops_artist_id_fkey(id, stage_name, avatar_url, approval_status)")
+        .eq("artist_id", drop.artist_id)
+        .eq("status", "published")
+        .neq("id", drop.id)
+        .or(`window_end.is.null,window_end.gt.${new Date().toISOString()}`)
+        .order("created_at", { ascending: false })
+        .limit(8),
+    ]);
+
+  // Ownership check (only for signed-in fan).
   let ownsBundle = false;
   const ownedTrackIds = new Set<string>();
   if (fan) {
@@ -99,11 +114,6 @@ export default async function DropView({
     }
   }
 
-  const { data: tracksData } = await supabase
-    .from("drop_tracks")
-    .select("*")
-    .eq("drop_id", drop.id)
-    .order("track_number", { ascending: true });
   const tracks = (tracksData ?? []) as DropTrack[];
   const isBundle = drop.release_type !== "single" && tracks.length > 1;
   const previewQueue: PlayerTrack[] = tracks.map((t) => ({
@@ -117,22 +127,6 @@ export default async function DropView({
     collectionTitle: drop.title,
     preview: { dropId: drop.id, trackId: t.id },
   }));
-
-  const { data: links } = await supabase
-    .from("artist_links")
-    .select("*")
-    .eq("artist_id", drop.artist_id)
-    .order("created_at", { ascending: false });
-
-  const { data: moreData } = await supabase
-    .from("drops")
-    .select("*, artist:artists!drops_artist_id_fkey(id, stage_name, avatar_url, approval_status)")
-    .eq("artist_id", drop.artist_id)
-    .eq("status", "published")
-    .neq("id", drop.id)
-    .or(`window_end.is.null,window_end.gt.${new Date().toISOString()}`)
-    .order("created_at", { ascending: false })
-    .limit(8);
   const moreFromArtist = (moreData ?? []) as (Drop & {
     artist: {
       id: string;
