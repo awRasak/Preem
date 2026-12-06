@@ -34,6 +34,7 @@ export default async function MarketplacePage() {
   // even start rendering, which is where most of the "feels slow on
   // mobile" complaint was coming from. In parallel, the wait is just the
   // slowest of the two instead of the sum.
+  const nowIso = new Date().toISOString();
   const [{ data }, {
     data: { user: sessionUser },
   }, { data: showsData }] = await Promise.all([
@@ -41,19 +42,18 @@ export default async function MarketplacePage() {
       .from("drops")
       .select("*, artist:artists!drops_artist_id_fkey(id, stage_name, avatar_url, approval_status)")
       .eq("status", "published")
-      .or(`window_end.is.null,window_end.gt.${new Date().toISOString()}`)
       .order("created_at", { ascending: false }),
     supabase.auth.getUser(),
     supabase
       .from("shows")
       .select("*, artist:artists!shows_artist_id_fkey(id, stage_name, avatar_url), tiers:show_ticket_tiers(id, name, price_kobo, quantity, design, design_image_path, sort_order)")
       .eq("status", "published")
-      .gte("start_at", new Date().toISOString())
+      .gte("start_at", nowIso)
       .order("start_at", { ascending: true })
       .limit(50),
   ]);
 
-  const drops = ((data ?? []) as (Drop & {
+  const allPublishedDrops = ((data ?? []) as (Drop & {
     artist: {
       id: string;
       stage_name: string;
@@ -61,6 +61,8 @@ export default async function MarketplacePage() {
       approval_status: string;
     } | null;
   })[]).filter((d) => d.artist?.approval_status === "approved");
+  // Auto-fill uses live (not expired) drops; admin-featured picks can override.
+  const drops = allPublishedDrops.filter((d) => !d.window_end || d.window_end > nowIso);
 
   const filmstripArtists = (() => {
     const seen = new Set<string>();
@@ -133,8 +135,10 @@ export default async function MarketplacePage() {
   // One drop per artist: the first (newest) eligible drop wins.
   const marqueeLimit = 20;
   const eligibleDrops = drops.filter((d) => d.artwork_path?.trim());
-
-  const featuredDrops = eligibleDrops.filter((d) => d.featured_on_marquee);
+  // Admin-featured picks override window expiry; auto-fill stays live-only.
+  const featuredDrops = allPublishedDrops.filter(
+    (d) => d.artwork_path?.trim() && d.featured_on_marquee,
+  );
   const featuredShows = previewShows.filter((s) => s.featured).slice(0, marqueeLimit);
   const hasCuratedDrops = featuredDrops.length > 0;
   const hasCuratedShows = featuredShows.length > 0;
