@@ -24,7 +24,7 @@ export function Step3Pricing({
   const hasSplit = isSingle
     ? (state.singleSplitArtists?.length ?? 0) > 0 || (state.singleSplitInvites?.length ?? 0) > 0
     : (state.releaseSplitArtists?.length ?? 0) > 0 || (state.releaseSplitInvites?.length ?? 0) > 0;
-  const [splitOpen, setSplitOpen] = useState(hasSplit);
+  const [splitOpen, setSplitOpen] = useState(hasSplit || !isSingle);
 
   return (
     <div>
@@ -106,7 +106,7 @@ export function Step3Pricing({
         <div className="mt-2">
           {!isSingle && (
             <p className="mb-2 text-[11px] text-muted">
-              Joint release? Add the other artist(s) once here and it applies to every track. You can still change a track separately on Step 2.
+              Joint EP/album? Add the other artist(s) here once — it applies to every track. You can still change a specific track on Step 2.
             </p>
           )}
           <SplitSheetEditor

@@ -144,7 +144,7 @@ export function SplitSheetEditor({
         <p className="mt-1 text-xs text-muted">
           {collapsible && !isOpen
             ? summary
-            : "Who gets paid when this track sells. Add other artists only if you’re splitting this track."}
+            : "Who gets paid when this release sells. Add other artists only if you’re splitting it."}
         </p>
       </div>
       {collapsible && (
