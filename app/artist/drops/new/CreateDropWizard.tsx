@@ -335,11 +335,9 @@ export default function CreateDropWizard() {
       };
 
       // Duplicate guard: an identical title from the same artist almost always
-      // means a retry after an earlier attempt half-succeeded (the drop row is
-      // inserted before tracks/splits, so a later failure strands it and a
-      // restart stacks a fresh copy). Block it instead of letting identical
-      // drops pile up. Existing rows are matched on the trimmed title, so
-      // titles are stored trimmed too.
+      // means a retry after an earlier attempt half-succeeded. Block it instead
+      // of letting identical drops pile up. Existing rows are matched on the
+      // trimmed title, so titles are stored trimmed too.
       const { data: existingDup } = await supabase
         .from("drops")
         .select("id, status")
@@ -351,6 +349,10 @@ export default function CreateDropWizard() {
           `You already have a drop called "${dropInsert.title}" (${existingDup[0].status}). Open it from your dashboard instead of creating a duplicate.`,
         );
       }
+
+      // Upload tracks before inserting the drop row. If upload fails, no
+      // broken published drop is left behind.
+      const trackRows = await buildTrackRows(session.access_token, user.id, releaseMinPriceKobo, mode === "publish");
 
       let { data: drop, error: dropError } = await supabase
         .from("drops")
@@ -376,8 +378,6 @@ export default function CreateDropWizard() {
             : "Could not save the drop.",
         );
       }
-
-      const trackRows = await buildTrackRows(session.access_token, user.id, releaseMinPriceKobo, mode === "publish");
       setProgress({ label: "Saving tracklist", percent: null });
       // trackRows[] aligns by index with the drafts below: bundles zip the
       // usable track drafts, singles carry one implicit track row whose
