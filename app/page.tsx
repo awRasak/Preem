@@ -62,7 +62,6 @@ export default async function MarketplacePage() {
     } | null;
   })[]).filter((d) => d.artist?.approval_status === "approved");
 
-  const previewDrops = drops.slice(0, 8);
   const filmstripArtists = (() => {
     const seen = new Set<string>();
     const out: { id: string; stage_name: string; avatar_url: string | null }[] = [];
@@ -129,25 +128,30 @@ export default async function MarketplacePage() {
     })),
   }));
 
-  // Admin-curated: if any drops/shows are flagged, show only those;
-  // otherwise fall back to the most recent published items so the marquee
-  // is never blank.
-  const featuredDrops = drops.filter((d) => d.featured_on_marquee).slice(0, 20);
-  const featuredShows = previewShows.filter((s) => s.featured).slice(0, 20);
-  const chosenDrops = featuredDrops.length ? featuredDrops : previewDrops;
+  // Admin-curated picks come first. Then fill remaining slots with the
+  // latest cover-art drop from other artists so the marquee stays full.
+  // One drop per artist: the first (newest) eligible drop wins.
+  const marqueeLimit = 20;
+  const eligibleDrops = drops.filter((d) => d.artwork_path?.trim());
+
+  const featuredDrops = eligibleDrops.filter((d) => d.featured_on_marquee);
+  const featuredShows = previewShows.filter((s) => s.featured).slice(0, marqueeLimit);
   const chosenShows = featuredShows.length ? featuredShows : previewShows;
 
-  // One song per artist in the marquee: if an artist has multiple drops,
-  // only their most recent one shows (drops are created_at DESC, so the
-  // first occurrence per artist is the newest). Drops without cover art
-  // never appear in the hero marquee.
   const seenArtists = new Set<string>();
-  const oneDropPerArtist = chosenDrops.filter((d) => {
-    if (!d.artwork_path?.trim()) return false;
-    if (!d.artist_id || seenArtists.has(d.artist_id)) return false;
+  const oneDropPerArtist: typeof drops = [];
+  const addDrop = (d: (typeof drops)[number]) => {
+    if (oneDropPerArtist.length >= marqueeLimit) return;
+    if (!d.artwork_path?.trim()) return;
+    if (!d.artist_id || seenArtists.has(d.artist_id)) return;
     seenArtists.add(d.artist_id);
-    return true;
-  });
+    oneDropPerArtist.push(d);
+  };
+
+  // Featured picks first (admin order is newest-first from query).
+  for (const d of featuredDrops) addDrop(d);
+  // Fill the rest with other artists' latest drops.
+  for (const d of eligibleDrops) addDrop(d);
 
   const marqueeItems = [
     ...oneDropPerArtist.map((d) => ({ kind: "drop" as const, drop: d })),

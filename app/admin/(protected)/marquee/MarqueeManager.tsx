@@ -85,9 +85,9 @@ export function MarqueeManager() {
         <div>
           <h1 className="text-xl font-bold">Marquee ({featuredCount} featured)</h1>
           <p className="mt-1 text-xs text-muted">
-            Pick which drops and shows appear on the homepage live marquee. If
-            nothing is selected, the marquee falls back to the 8 most recent
-            published items. Order follows the lists below.
+            Pick which drops and shows appear on the homepage Explore marquee.
+            Featured picks show first. Any remaining slots are filled with the
+            latest cover-art drop from other artists (one drop per artist).
           </p>
         </div>
       </div>
@@ -114,7 +114,7 @@ export function MarqueeManager() {
                     <input
                       type="checkbox"
                       checked={d.featured}
-                      disabled={saving === d.id}
+                      disabled={saving === d.id || (!d.image && !d.featured)}
                       onChange={(e) => toggle("drop", d.id, e.target.checked)}
                       className="h-4 w-4 accent-[#ff6b39]"
                     />
@@ -129,7 +129,10 @@ export function MarqueeManager() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{d.title}</div>
-                      <div className="truncate text-xs text-muted">{d.artistName}</div>
+                      <div className="truncate text-xs text-muted">
+                        {d.artistName}
+                        {!d.image ? " · no cover art" : ""}
+                      </div>
                     </div>
                   </li>
                 ))}
