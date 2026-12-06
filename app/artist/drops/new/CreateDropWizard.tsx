@@ -526,11 +526,8 @@ export default function CreateDropWizard() {
     );
   }
 
-  const primaryDisabled =
-    (step === 1 && !step1Valid()) ||
-    (step === 2 && !step2Valid()) ||
-    (step === 3 && !step3Valid()) ||
-    (step === 4 && !state.artworkFile);
+  // Allow moving between steps freely; publish still validates everything.
+  const primaryDisabled = step === 4 && !state.artworkFile;
 
   return (
     <>
