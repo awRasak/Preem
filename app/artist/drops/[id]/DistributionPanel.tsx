@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { validateRightsHolderName } from "@/lib/distribution/rights-holder";
 import { rejectionGuide } from "@/lib/distribution/rejection-help";
+import type { ChecklistItem } from "@/lib/distribution/checklist";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -49,6 +50,7 @@ export function DistributionPanel({
   initialEligibility,
   initialJob,
   initialRightsHolderName,
+  checklist,
 }: {
   dropId: string;
   dropTitle: string;
@@ -57,6 +59,7 @@ export function DistributionPanel({
   initialEligibility: DistributionEligibility;
   initialJob: Job | null;
   initialRightsHolderName: string | null;
+  checklist: { items: ChecklistItem[]; ready: boolean } | null;
 }) {
   const router = useRouter();
   const [job, setJob] = useState<Job | null>(initialJob);
@@ -74,6 +77,7 @@ export function DistributionPanel({
   );
   const helpRef = useDialogA11y({ open: helpOpen, onClose: () => setHelpOpen(false) });
   const [rightsHolderName, setRightsHolderName] = useState(initialRightsHolderName ?? "");
+  const [savingName, setSavingName] = useState(false);
   const [savedRightsHolderName, setSavedRightsHolderName] = useState(initialRightsHolderName ?? "");
 
   const actionable =
@@ -99,6 +103,7 @@ export function DistributionPanel({
     }
     setRightsHolderName(checked.value);
     setSavedRightsHolderName(checked.value);
+    router.refresh();
     return true;
   }
 
@@ -260,7 +265,10 @@ export function DistributionPanel({
             <span className="text-muted">{formatNaira(eligibility.thresholdKobo)}</span>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button onClick={handleUnlock} disabled={paying || confirming}>
+            <Button
+              onClick={handleUnlock}
+              disabled={paying || confirming || (checklist !== null && !checklist.ready)}
+            >
               {confirming ? (
                 <span className="inline-flex items-center gap-2">
                   <Spinner size="xs" tone="current" /> Confirming payment…
@@ -281,6 +289,38 @@ export function DistributionPanel({
         </div>
       )}
 
+      {actionable && checklist && (
+        <div className="mt-3 rounded-lg border border-line bg-surface p-3.5">
+          <p className="mb-2 text-xs font-bold">
+            {checklist.ready
+              ? "Ready to send to streaming"
+              : `Fix ${checklist.items.filter((i) => !i.ok).length} item${checklist.items.filter((i) => !i.ok).length === 1 ? "" : "s"} before you can send`}
+          </p>
+          <ul className="space-y-2">
+            {checklist.items.map((item) => (
+              <li key={item.key} className="flex items-start gap-2 text-xs">
+                <span
+                  aria-hidden
+                  className={`mt-0.5 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                    item.ok ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
+                  }`}
+                >
+                  {item.ok ? "✓" : "✕"}
+                </span>
+                <span className="min-w-0">
+                  <span className={item.ok ? "text-paper" : "font-bold text-paper"}>{item.label}</span>
+                  {item.messages.map((m) => (
+                    <span key={m} className="mt-0.5 block text-[11px] text-[#ff8a9b]">
+                      {m}
+                    </span>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {actionable && (
         <div className="mt-3 rounded-lg border border-line bg-surface p-3.5">
           <label className="block">
@@ -296,6 +336,24 @@ export function DistributionPanel({
               className="w-full rounded-lg border border-input-border bg-surface px-3.5 py-2.5 text-base text-paper placeholder:text-muted focus:border-accent"
             />
           </label>
+          <div className="mt-2 flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={async () => {
+                setError(null);
+                setSavingName(true);
+                await saveRightsHolderName();
+                setSavingName(false);
+              }}
+              disabled={savingName || rightsHolderName.trim() === savedRightsHolderName}
+              className="!px-3 !py-1.5 text-xs"
+            >
+              {savingName ? "Saving…" : "Save name"}
+            </Button>
+            {rightsHolderName.trim() === savedRightsHolderName && savedRightsHolderName && (
+              <span className="text-[11px] text-muted">Saved</span>
+            )}
+          </div>
           <p className="mt-1.5 text-[11px] text-muted">
             Shown as the © and ℗ line on Spotify, Apple Music and other platforms. Use your name as it appears on your ID, or your registered label name.
           </p>
@@ -315,7 +373,7 @@ export function DistributionPanel({
               className="rounded-lg border border-input-border bg-surface px-3.5 py-2.5 text-base text-paper focus:border-accent"
             />
           </label>
-          <Button onClick={handleDistribute} disabled={loading}>
+          <Button onClick={handleDistribute} disabled={loading || (checklist !== null && !checklist.ready)}>
             {loading ? (
               <span className="inline-flex items-center gap-2">
                 <Spinner size="xs" tone="current" /> Submitting…

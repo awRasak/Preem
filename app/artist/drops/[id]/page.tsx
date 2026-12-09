@@ -5,6 +5,7 @@ import { Nav, NavLink } from "@/components/Nav";
 import { DistributionGuidance } from "@/components/DistributionGuidance";
 import { formatNaira, isDropLive } from "@/lib/format";
 import { distributionEligibility } from "@/lib/distribution/unlock";
+import { loadDistributionChecklist } from "@/lib/distribution/checklist";
 import { DropHeaderEditable } from "./DropHeaderEditable";
 import { PreSavePanel } from "./PreSavePanel";
 import { TrackSplitManager } from "./TrackSplitManager";
@@ -114,6 +115,11 @@ export default async function ArtistDropDetailPage({
         {!live && <DistributionGuidance dropId={drop.id} />}
 
         <DistributionPanel
+          checklist={
+            !distJob || ["not_submitted", "failed", "rejected"].includes(distJob.status)
+              ? await loadDistributionChecklist({ admin: createAdminClient(), dropId: drop.id })
+              : null
+          }
           dropId={drop.id}
           dropTitle={drop.title as string}
           initialRightsHolderName={
