@@ -23,7 +23,9 @@ export type DistributionIssueCode =
   | "audio_missing"
   | "audio_not_found"
   | "audio_format"
-  | "metadata_text";
+  | "metadata_text"
+  | "title_brackets"
+  | "rights_holder";
 
 export type DistributionIssue = {
   code: DistributionIssueCode;
@@ -45,6 +47,9 @@ const URL_RE = /(?:https?:\/\/|www\.)\S+/i;
 const SOCIAL_HANDLE_RE = /(^|\s)@[A-Za-z0-9._]{2,}/;
 const FEAT_IN_TITLE_RE = /\b(feat\.?|ft\.?|featuring)\b/i;
 const AUDIO_EXT_RE = /\.(wav|flac|mp3|m4a|aac|aiff|aif|mp4)$/i;
+// Tunearo rejects titles with brackets and version tags ("(Remix)", "[Live]").
+// Version info belongs in the release metadata, not the title.
+const BRACKET_RE = /[()[\]{}]/;
 
 function timeout<T>(work: Promise<T>, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -63,12 +68,25 @@ export function distributionMetadataIssues({
   drop,
   tracks,
   streetDate,
+  rightsHolderName,
 }: {
   drop: DropForDistribution;
   tracks: TrackForDistribution[];
   streetDate: string;
+  rightsHolderName: string | null | undefined;
 }): DistributionIssue[] {
   const issues: DistributionIssue[] = [];
+
+  // The C/P line must be a registered legal name. A single word (including the
+  // "Preem" fallback used when no name is set) is what Tunearo rejected.
+  const holder = rightsHolderName?.trim() ?? "";
+  if (holder.split(/\s+/).filter(Boolean).length < 2) {
+    issues.push({
+      code: "rights_holder",
+      message:
+        "Set the registered rights-holder name (full legal name, at least two words) in platform settings before distributing.",
+    });
+  }
 
   const releaseTitle = drop.title?.trim() ?? "";
   const artistName = drop.artist?.stage_name?.trim() ?? "";
@@ -81,6 +99,11 @@ export function distributionMetadataIssues({
     issues.push({
       code: "metadata_text",
       message: "Remove links or social handles from the release title.",
+    });
+  } else if (BRACKET_RE.test(releaseTitle)) {
+    issues.push({
+      code: "title_brackets",
+      message: `Remove brackets from the release title "${releaseTitle}". Put version details (remix, live, edit) in the description, not the title.`,
     });
   }
   if (!artistName) {
@@ -131,6 +154,13 @@ export function distributionMetadataIssues({
         issues.push({
           code: "metadata_text",
           message: `Remove links or social handles from ${label}.`,
+          trackId: track.id,
+        });
+      }
+      if (BRACKET_RE.test(trackTitle)) {
+        issues.push({
+          code: "title_brackets",
+          message: `Remove brackets from ${label}. Put version details (remix, live, edit) in the description, not the title.`,
           trackId: track.id,
         });
       }
@@ -302,14 +332,16 @@ export async function preflightDistribution({
   drop,
   tracks,
   streetDate,
+  rightsHolderName,
 }: {
   admin: SupabaseClient;
   drop: DropForDistribution;
   tracks: TrackForDistribution[];
   streetDate: string;
+  rightsHolderName: string | null | undefined;
 }): Promise<DistributionPreflight> {
   const issues = [
-    ...distributionMetadataIssues({ drop, tracks, streetDate }),
+    ...distributionMetadataIssues({ drop, tracks, streetDate, rightsHolderName }),
     ...(await distributionAssetIssues({
       admin,
       artworkUrl: drop.artwork_path,

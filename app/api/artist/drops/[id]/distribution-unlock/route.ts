@@ -75,6 +75,7 @@ export async function POST(
     },
     tracks,
     streetDate: streetDateFor(drop.window_end, null),
+    rightsHolderName: settings.rightsHolderName,
   });
   if (!preflight.ok) {
     return NextResponse.json(

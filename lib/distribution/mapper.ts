@@ -70,7 +70,7 @@ export function mapDropToRelease(
   drop: DropForDistribution,
   tracks: TrackForDistribution[],
   streetDate: string,
-  rightsHolderName = "Preem",
+  rightsHolderName: string | null = "Preem",
 ): ReleaseInput {
   return {
     title: drop.title,

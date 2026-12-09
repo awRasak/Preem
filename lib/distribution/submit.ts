@@ -72,7 +72,7 @@ export async function submitDropForDistribution({
   streetDateOverride = null,
   onTrackAdded,
   onReleaseCreated,
-  rightsHolderName = "Preem",
+  rightsHolderName,
   reuseExternalId = null,
 }: {
   drop: DropForDistribution;
@@ -92,7 +92,7 @@ export async function submitDropForDistribution({
   // Called as soon as the provider creates the release draft. Lets the caller
   // save the external id before uploads, so a mid-flight failure is traceable.
   onReleaseCreated?: (externalId: string) => Promise<void>;
-  rightsHolderName?: string;
+  rightsHolderName: string | null;
   // Set on a retry: the release created by the previous attempt. Drafts and
   // rejected releases are edited in place; a release that already reached the
   // pipeline is adopted instead of duplicated.
@@ -116,7 +116,12 @@ export async function submitDropForDistribution({
   // Last line of defence at the provider boundary: a release is never created
   // for metadata that Tunearo's QC will reject. submitDropJob also checks the
   // assets exist in storage; this pure check catches direct callers.
-  const metadataIssues = distributionMetadataIssues({ drop, tracks, streetDate });
+  const metadataIssues = distributionMetadataIssues({
+    drop,
+    tracks,
+    streetDate,
+    rightsHolderName,
+  });
   if (metadataIssues.length > 0) {
     throw new Error(summarizeDistributionIssues(metadataIssues));
   }
@@ -368,6 +373,7 @@ export async function submitDropJob({
     },
     tracks,
     streetDate,
+    rightsHolderName: settings.rightsHolderName,
   });
   if (!preflight.ok) {
     return {

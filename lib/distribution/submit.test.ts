@@ -86,6 +86,7 @@ describe("submitDropForDistribution asset attachment", () => {
     await submitDropForDistribution({
       drop,
       tracks: [track],
+      rightsHolderName: "Ada Obi Holdings Ltd",
       artworkBytes: async () => ({ stream: bytes(), path: "https://cdn.test/art.png" }),
       audioBytesFor: async () => ({ stream: bytes(), path: "user/audio.mp3" }),
       onTrackAdded,
@@ -109,6 +110,7 @@ describe("submitDropForDistribution asset attachment", () => {
     await submitDropForDistribution({
       drop,
       tracks: [track],
+      rightsHolderName: "Ada Obi Holdings Ltd",
       artworkBytes: async () => ({ stream: bytes(), path: "https://cdn.test/art.png" }),
       audioBytesFor: async () => ({ stream: bytes(), path: "user/audio.mp3" }),
       onReleaseCreated,
@@ -125,6 +127,7 @@ describe("submitDropForDistribution asset attachment", () => {
       submitDropForDistribution({
         drop: { ...drop, artwork_path: null },
         tracks: [track],
+        rightsHolderName: "Ada Obi Holdings Ltd",
         artworkBytes: async () => ({ stream: bytes(), path: "x" }),
         audioBytesFor: async () => ({ stream: bytes(), path: "x" }),
       }),
@@ -138,6 +141,7 @@ describe("submitDropForDistribution asset attachment", () => {
       submitDropForDistribution({
         drop,
         tracks: [track],
+        rightsHolderName: "Ada Obi Holdings Ltd",
         artworkBytes: async () => null,
         audioBytesFor: async () => ({ stream: bytes(), path: "x" }),
       }),
@@ -151,6 +155,7 @@ describe("submitDropForDistribution asset attachment", () => {
       submitDropForDistribution({
         drop,
         tracks: [{ ...track, audio_file_path: null }],
+        rightsHolderName: "Ada Obi Holdings Ltd",
         artworkBytes: async () => ({ stream: bytes(), path: "x" }),
         audioBytesFor: async () => null,
       }),
@@ -164,6 +169,7 @@ describe("submitDropForDistribution asset attachment", () => {
       submitDropForDistribution({
         drop,
         tracks: [{ ...track, title: "  " }],
+        rightsHolderName: "Ada Obi Holdings Ltd",
         artworkBytes: async () => ({ stream: bytes(), path: "x" }),
         audioBytesFor: async () => ({ stream: bytes(), path: "x" }),
       }),
@@ -183,6 +189,7 @@ describe("submitDropForDistribution asset attachment", () => {
     await submitDropForDistribution({
       drop,
       tracks: [track],
+      rightsHolderName: "Ada Obi Holdings Ltd",
       artworkBytes: async () => ({ stream: bytes(), path: "https://cdn.test/art.png" }),
       audioBytesFor: async () => ({ stream: bytes(), path: "user/audio.mp3" }),
       onReleaseCreated,
@@ -223,6 +230,7 @@ describe("submitDropForDistribution asset attachment", () => {
     await submitDropForDistribution({
       drop,
       tracks: [track],
+      rightsHolderName: "Ada Obi Holdings Ltd",
       artworkBytes: async () => ({ stream: bytes(), path: "https://cdn.test/art.png" }),
       audioBytesFor: async () => ({ stream: bytes(), path: "user/audio.mp3" }),
       reuseExternalId: "rel-1",
@@ -242,6 +250,7 @@ describe("submitDropForDistribution asset attachment", () => {
     const result = await submitDropForDistribution({
       drop,
       tracks: [track],
+      rightsHolderName: "Ada Obi Holdings Ltd",
       artworkBytes: async () => ({ stream: bytes(), path: "https://cdn.test/art.png" }),
       audioBytesFor: async () => ({ stream: bytes(), path: "user/audio.mp3" }),
       reuseExternalId: "rel-1",
@@ -259,6 +268,7 @@ describe("submitDropForDistribution asset attachment", () => {
     await submitDropForDistribution({
       drop,
       tracks: [track],
+      rightsHolderName: "Ada Obi Holdings Ltd",
       artworkBytes: async () => ({ stream: bytes(), path: "https://cdn.test/art.png" }),
       audioBytesFor: async () => ({ stream: bytes(), path: "user/audio.mp3" }),
       reuseExternalId: "gone",

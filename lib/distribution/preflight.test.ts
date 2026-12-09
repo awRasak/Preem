@@ -74,7 +74,7 @@ function artworkResponse({
 describe("distributionMetadataIssues", () => {
   it("accepts a complete release", () => {
     expect(
-      distributionMetadataIssues({ drop, tracks: [track], streetDate: "2026-12-01" }),
+      distributionMetadataIssues({ drop, tracks: [track], streetDate: "2026-12-01", rightsHolderName: "Ada Obi Holdings Ltd"}),
     ).toEqual([]);
   });
 
@@ -87,6 +87,7 @@ describe("distributionMetadataIssues", () => {
         { ...track, id: "t3", title: "Three", track_number: 0 },
       ],
       streetDate: "not-a-date",
+      rightsHolderName: "Ada Obi Holdings Ltd",
     });
     const codes = issues.map((issue) => issue.code);
     expect(codes).toEqual(
@@ -108,6 +109,7 @@ describe("distributionMetadataIssues", () => {
       drop,
       tracks: [],
       streetDate: "2026-12-01",
+      rightsHolderName: "Ada Obi Holdings Ltd",
     });
     expect(issues.map((issue) => issue.code)).toContain("no_tracks");
   });
@@ -121,6 +123,7 @@ describe("distributionMetadataIssues", () => {
       },
       tracks: [{ ...track, title: "My Song feat. Someone" }],
       streetDate: "2026-12-01",
+      rightsHolderName: "Ada Obi Holdings Ltd",
     });
     expect(issues.filter((i) => i.code === "metadata_text")).toHaveLength(3);
   });
@@ -130,6 +133,7 @@ describe("distributionMetadataIssues", () => {
       drop,
       tracks: [{ ...track, audio_file_path: "user/track.ogg" }],
       streetDate: "2026-12-01",
+      rightsHolderName: "Ada Obi Holdings Ltd",
     });
     expect(issues.map((i) => i.code)).toContain("audio_format");
   });
@@ -196,6 +200,7 @@ describe("preflightDistribution", () => {
       drop: { ...drop, artwork_path: null },
       tracks: [{ ...track, title: " " }],
       streetDate: "2026-12-01",
+      rightsHolderName: "Ada Obi Holdings Ltd",
     });
     expect(result.ok).toBe(false);
     expect(result.issues.map((issue) => issue.code)).toEqual(
@@ -214,6 +219,7 @@ describe("preflightDistribution", () => {
       drop,
       tracks: [track],
       streetDate: "2026-12-01",
+      rightsHolderName: "Ada Obi Holdings Ltd",
     });
     expect(result.issues.map((issue) => issue.code)).toEqual(
       expect.arrayContaining(["artwork_too_small", "artwork_not_square"]),
@@ -230,7 +236,37 @@ describe("preflightDistribution", () => {
       drop,
       tracks: [track],
       streetDate: "2026-12-01",
+      rightsHolderName: "Ada Obi Holdings Ltd",
     });
     expect(result.issues.map((issue) => issue.code)).toContain("artwork_invalid");
+  });
+});
+
+describe("distributionMetadataIssues: rejected-release rules", () => {
+  const base = { drop, tracks: [track], streetDate: "2026-12-01" };
+
+  it("blocks a single-word rights holder (the Preem fallback)", () => {
+    const codes = distributionMetadataIssues({ ...base, rightsHolderName: "Preem" }).map((i) => i.code);
+    expect(codes).toContain("rights_holder");
+  });
+
+  it("blocks a missing rights holder", () => {
+    const codes = distributionMetadataIssues({ ...base, rightsHolderName: null }).map((i) => i.code);
+    expect(codes).toContain("rights_holder");
+  });
+
+  it("accepts a full legal name", () => {
+    const codes = distributionMetadataIssues({ ...base, rightsHolderName: "Ada Obi Holdings Ltd" }).map((i) => i.code);
+    expect(codes).not.toContain("rights_holder");
+  });
+
+  it("blocks brackets and version tags in release and track titles", () => {
+    const issues = distributionMetadataIssues({
+      drop: { ...drop, title: "Calm down (Remix)" },
+      tracks: [{ ...track, title: "Calm down [Live]" }],
+      streetDate: "2026-12-01",
+      rightsHolderName: "Ada Obi Holdings Ltd",
+    });
+    expect(issues.filter((i) => i.code === "title_brackets")).toHaveLength(2);
   });
 });
