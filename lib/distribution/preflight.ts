@@ -93,7 +93,7 @@ export function distributionMetadataIssues({
     issues.push({
       code: "rights_holder",
       message:
-        "Set the registered rights-holder name (full legal name, at least two words) in platform settings before distributing.",
+        "Add your full legal name (at least two words) for streaming credits before distributing.",
     });
   }
 

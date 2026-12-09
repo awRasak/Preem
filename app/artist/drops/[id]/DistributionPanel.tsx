@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { validateRightsHolderName } from "@/lib/distribution/rights-holder";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
@@ -45,6 +46,7 @@ export function DistributionPanel({
   isExclusive,
   initialEligibility,
   initialJob,
+  initialRightsHolderName,
 }: {
   dropId: string;
   dropTitle: string;
@@ -52,6 +54,7 @@ export function DistributionPanel({
   isExclusive: boolean;
   initialEligibility: DistributionEligibility;
   initialJob: Job | null;
+  initialRightsHolderName: string | null;
 }) {
   const router = useRouter();
   const [job, setJob] = useState<Job | null>(initialJob);
@@ -64,14 +67,39 @@ export function DistributionPanel({
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
+  const [rightsHolderName, setRightsHolderName] = useState(initialRightsHolderName ?? "");
+  const [savedRightsHolderName, setSavedRightsHolderName] = useState(initialRightsHolderName ?? "");
 
   const actionable =
     !job || job.status === "not_submitted" || job.status === "failed" || job.status === "rejected";
   const locked = actionable && !eligibility.unlocked;
 
+  async function saveRightsHolderName(): Promise<boolean> {
+    const checked = validateRightsHolderName(rightsHolderName);
+    if (!checked.ok) {
+      setError(checked.error);
+      return false;
+    }
+    if (checked.value === savedRightsHolderName) return true;
+    const res = await fetch("/api/artist/rights-holder", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rightsHolderName: checked.value }),
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      setError(body?.error ?? "Could not save your legal name.");
+      return false;
+    }
+    setRightsHolderName(checked.value);
+    setSavedRightsHolderName(checked.value);
+    return true;
+  }
+
   async function handleDistribute() {
     setError(null);
     setWarning(null);
+    if (!(await saveRightsHolderName())) return;
     setLoading(true);
     const res = await fetch(`/api/artist/drops/${dropId}/distribute`, {
       method: "POST",
@@ -111,6 +139,7 @@ export function DistributionPanel({
   async function handleUnlock() {
     setError(null);
     setWarning(null);
+    if (!(await saveRightsHolderName())) return;
     setPaying(true);
     const res = await fetch(`/api/artist/drops/${dropId}/distribution-unlock`, {
       method: "POST",
@@ -237,6 +266,27 @@ export function DistributionPanel({
               {eligibility.trackCount > 1 ? "s" : ""}.
             </span>
           </div>
+        </div>
+      )}
+
+      {actionable && (
+        <div className="mt-3 rounded-lg border border-line bg-surface p-3.5">
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-bold text-muted">
+              Your full legal name (for streaming credits)
+            </span>
+            <input
+              type="text"
+              value={rightsHolderName}
+              onChange={(e) => setRightsHolderName(e.target.value)}
+              placeholder="e.g. Adaeze Okafor"
+              maxLength={100}
+              className="w-full rounded-lg border border-input-border bg-surface px-3.5 py-2.5 text-base text-paper placeholder:text-muted focus:border-accent"
+            />
+          </label>
+          <p className="mt-1.5 text-[11px] text-muted">
+            Shown as the © and ℗ line on Spotify, Apple Music and other platforms. Use your name as it appears on your ID, or your registered label name.
+          </p>
         </div>
       )}
 

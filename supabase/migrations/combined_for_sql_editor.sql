@@ -1488,3 +1488,6 @@ create index if not exists rate_limit_hits_key_time_idx
 alter table public.rate_limit_hits enable row level security;
 revoke all on public.rate_limit_hits from anon, authenticated;
 grant all on public.rate_limit_hits to service_role;
+
+-- 0048: per-artist rights holder name for (C)/(P) lines
+alter table public.artists add column if not exists rights_holder_name text;

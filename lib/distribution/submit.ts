@@ -295,7 +295,7 @@ export async function submitDropJob({
   const { data: drop } = await admin
     .from("drops")
     .select(
-      "id, title, release_type, genre, window_end, artwork_path, is_exclusive, artist_id, artist:artists!drops_artist_id_fkey(stage_name, approval_status)",
+      "id, title, release_type, genre, window_end, artwork_path, is_exclusive, artist_id, artist:artists!drops_artist_id_fkey(stage_name, approval_status, rights_holder_name)",
     )
     .eq("id", dropId)
     .single();
@@ -373,7 +373,7 @@ export async function submitDropJob({
     },
     tracks,
     streetDate,
-    rightsHolderName: settings.rightsHolderName,
+    rightsHolderName: artistRow?.rights_holder_name ?? null,
   });
   if (!preflight.ok) {
     return {
@@ -503,7 +503,7 @@ export async function submitDropJob({
           .eq("id", track.id);
       },
       streetDateOverride,
-      rightsHolderName: settings.rightsHolderName,
+      rightsHolderName: artistRow?.rights_holder_name ?? null,
       reuseExternalId: existing?.external_id ?? null,
     });
 

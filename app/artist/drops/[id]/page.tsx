@@ -26,7 +26,7 @@ export default async function ArtistDropDetailPage({
 
   const { data: drop } = await supabase
     .from("drops")
-    .select("*, artist:artists!drops_artist_id_fkey(stage_name)")
+    .select("*, artist:artists!drops_artist_id_fkey(stage_name, rights_holder_name)")
     .eq("id", id)
     .eq("artist_id", user.id)
     .single();
@@ -116,6 +116,9 @@ export default async function ArtistDropDetailPage({
         <DistributionPanel
           dropId={drop.id}
           dropTitle={drop.title as string}
+          initialRightsHolderName={
+            (Array.isArray(drop.artist) ? drop.artist[0]?.rights_holder_name : drop.artist?.rights_holder_name) ?? null
+          }
           windowEnd={drop.window_end}
           isExclusive={Boolean(drop.is_exclusive)}
           initialEligibility={eligibility}

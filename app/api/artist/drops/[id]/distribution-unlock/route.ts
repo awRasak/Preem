@@ -31,7 +31,7 @@ export async function POST(
   const { data: drop } = await admin
     .from("drops")
     .select(
-      "id, artist_id, title, release_type, genre, window_end, artwork_path, artist:artists!drops_artist_id_fkey(stage_name)",
+      "id, artist_id, title, release_type, genre, window_end, artwork_path, artist:artists!drops_artist_id_fkey(stage_name, rights_holder_name)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -75,7 +75,7 @@ export async function POST(
     },
     tracks,
     streetDate: streetDateFor(drop.window_end, null),
-    rightsHolderName: settings.rightsHolderName,
+    rightsHolderName: artistRow?.rights_holder_name ?? null,
   });
   if (!preflight.ok) {
     return NextResponse.json(
