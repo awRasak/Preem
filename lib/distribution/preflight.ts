@@ -25,7 +25,9 @@ export type DistributionIssueCode =
   | "audio_format"
   | "metadata_text"
   | "title_brackets"
-  | "rights_holder";
+  | "rights_holder"
+  | "release_type_track_count"
+  | "artwork_too_large";
 
 export type DistributionIssue = {
   code: DistributionIssueCode;
@@ -42,7 +44,14 @@ export type DistributionPreflight = {
 
 const STREET_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ASSET_TIMEOUT_MS = 15_000;
-const MIN_ARTWORK_PX = 1400;
+// Tunearo's cover-art spec: min 3000x3000 (4096 recommended), max 10MB, JPEG/PNG.
+const MIN_ARTWORK_PX = 3000;
+const MAX_ARTWORK_BYTES = 10 * 1024 * 1024;
+const TRACK_COUNT_BY_RELEASE_TYPE = {
+  single: { min: 1, max: 3, label: "Single (1-3 tracks)" },
+  ep: { min: 4, max: 6, label: "EP (4-6 tracks)" },
+  album: { min: 7, max: Number.POSITIVE_INFINITY, label: "Album (7+ tracks)" },
+} as const;
 const URL_RE = /(?:https?:\/\/|www\.)\S+/i;
 const SOCIAL_HANDLE_RE = /(^|\s)@[A-Za-z0-9._]{2,}/;
 const FEAT_IN_TITLE_RE = /\b(feat\.?|ft\.?|featuring)\b/i;
@@ -85,6 +94,14 @@ export function distributionMetadataIssues({
       code: "rights_holder",
       message:
         "Set the registered rights-holder name (full legal name, at least two words) in platform settings before distributing.",
+    });
+  }
+
+  const rule = TRACK_COUNT_BY_RELEASE_TYPE[drop.release_type];
+  if (rule && (tracks.length < rule.min || tracks.length > rule.max)) {
+    issues.push({
+      code: "release_type_track_count",
+      message: `${tracks.length} track${tracks.length === 1 ? "" : "s"} doesn't match ${rule.label}. Change the release type or the number of tracks.`,
     });
   }
 
@@ -242,6 +259,12 @@ export async function distributionAssetIssues({
           });
         } else {
           const buf = Buffer.from(await res.arrayBuffer());
+          if (buf.length > MAX_ARTWORK_BYTES) {
+            issues.push({
+              code: "artwork_too_large",
+              message: `Cover artwork must be 10MB or smaller. Current file is ${(buf.length / 1024 / 1024).toFixed(1)}MB.`,
+            });
+          }
           try {
             const meta = await sharp(buf).metadata();
             const w = meta.width ?? 0;

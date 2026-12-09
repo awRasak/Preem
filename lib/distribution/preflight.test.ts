@@ -47,14 +47,14 @@ function adminWithAudio(missing: string[] = [], zeroByte: string[] = []): Supaba
 }
 
 let validPng: Buffer | null = null;
-async function getValidPng(width = 1500, height = 1500) {
-  if (width === 1500 && height === 1500 && validPng) return validPng;
+async function getValidPng(width = 3000, height = 3000) {
+  if (width === 3000 && height === 3000 && validPng) return validPng;
   const buf = await sharp({
     create: { width, height, channels: 3, background: { r: 20, g: 20, b: 20 } },
   })
     .png()
     .toBuffer();
-  if (width === 1500 && height === 1500) validPng = buf;
+  if (width === 3000 && height === 3000) validPng = buf;
   return buf;
 }
 

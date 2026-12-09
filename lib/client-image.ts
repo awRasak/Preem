@@ -6,8 +6,12 @@
 // re-encoding client-side, before upload, keeps every artwork file within a
 // size the optimizer (and mobile data plans) can handle without needing any
 // user-facing "your file is too big" rejection.
-const MAX_DIMENSION = 2000;
-const JPEG_QUALITY = 0.85;
+// Tunearo requires cover art of at least 3000x3000 (4096 recommended), so
+// this must never downscale below that. Images are only ever shrunk, never
+// upscaled: a smaller source is left as-is and the release preflight tells
+// the artist to upload a bigger file.
+const MAX_DIMENSION = 3000;
+const JPEG_QUALITY = 0.9;
 
 export async function prepareArtworkFile(file: File): Promise<File> {
   if (!file.type.startsWith("image/") || file.type === "image/svg+xml") return file;

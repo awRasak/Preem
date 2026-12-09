@@ -35,7 +35,7 @@ let validPng: Uint8Array;
 beforeAll(async () => {
   validPng = new Uint8Array(
     await sharp({
-      create: { width: 1500, height: 1500, channels: 3, background: { r: 20, g: 20, b: 20 } },
+      create: { width: 3000, height: 3000, channels: 3, background: { r: 20, g: 20, b: 20 } },
     })
       .png()
       .toBuffer(),

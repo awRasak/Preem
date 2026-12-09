@@ -20,7 +20,8 @@ describe("streetDateFor", () => {
 
 describe("mapGenre", () => {
   it("passes Afrobeats-flavored genres through readably", () => {
-    expect(mapGenre("hip_hop")).toBe("Hip Hop");
+    expect(mapGenre("hip_hop")).toBe("Hip-Hop");
+    expect(mapGenre("rnb")).toBe("R&B");
     expect(mapGenre(null)).toBe("Afrobeats");
     expect(mapGenre("other")).toBe("Afrobeats");
   });

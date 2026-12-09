@@ -1,4 +1,5 @@
 import type { ReleaseInput } from "./provider";
+import { GENRES } from "@/lib/genres";
 
 export type DropForDistribution = {
   id: string;
@@ -24,10 +25,9 @@ export type TrackForDistribution = {
 // free-text primary genres, so pass through with an "Other" fallback.
 export function mapGenre(genre: string | null): string {
   if (!genre || genre === "other") return "Afrobeats";
-  return genre
-    .split("_")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
+  // Send the same display names the artist sees in Preem (e.g. "R&B", "Alté"),
+  // which is also how Tunearo lists them.
+  return GENRES.find((g) => g.value === genre)?.label ?? "Afrobeats";
 }
 
 function mapReleaseType(releaseType: string): ReleaseInput["releaseType"] {
