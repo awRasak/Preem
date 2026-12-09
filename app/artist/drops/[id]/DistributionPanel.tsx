@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { validateRightsHolderName } from "@/lib/distribution/rights-holder";
+import { rejectionGuide } from "@/lib/distribution/rejection-help";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
@@ -67,6 +69,10 @@ export function DistributionPanel({
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(
+    initialJob?.status === "rejected" || initialJob?.status === "failed",
+  );
+  const helpRef = useDialogA11y({ open: helpOpen, onClose: () => setHelpOpen(false) });
   const [rightsHolderName, setRightsHolderName] = useState(initialRightsHolderName ?? "");
   const [savedRightsHolderName, setSavedRightsHolderName] = useState(initialRightsHolderName ?? "");
 
@@ -116,7 +122,10 @@ export function DistributionPanel({
       return;
     }
     if (body?.warning) setWarning(body.warning);
-    if (body?.job) setJob(body.job);
+    if (body?.job) {
+      setJob(body.job);
+      if (body.job.status === "rejected" || body.job.status === "failed") setHelpOpen(true);
+    }
     router.refresh();
   }
 
@@ -217,11 +226,14 @@ export function DistributionPanel({
         />
       )}
 
-      {job?.status === "rejected" && job.rejection_reason && (
-        <p className="mt-2 text-xs text-[#ff4d6d]">Provider notes: {job.rejection_reason}</p>
-      )}
-      {job?.status === "failed" && job.last_error && (
-        <p className="mt-2 text-xs text-[#ff4d6d]">{job.last_error}</p>
+      {(job?.status === "rejected" || job?.status === "failed") && (
+        <button
+          type="button"
+          onClick={() => setHelpOpen(true)}
+          className="mt-2 text-xs font-bold text-accent underline underline-offset-2"
+        >
+          How to fix this
+        </button>
       )}
       {error && <p className="mt-2 text-xs text-[#ff4d6d]">{error}</p>}
       {warning && <p className="mt-2 text-xs text-[#ffd166]">{warning}</p>}
@@ -313,6 +325,46 @@ export function DistributionPanel({
               : "Distribute"
             }
           </Button>
+        </div>
+      )}
+
+      {helpOpen && (job?.status === "rejected" || job?.status === "failed") && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          onClick={() => setHelpOpen(false)}
+        >
+          <div
+            ref={helpRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="distribution-help-title"
+            className="w-full max-w-md rounded-xl border border-line-strong bg-surface p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="distribution-help-title" className="text-base font-bold">
+              {rejectionGuide(job.rejection_reason ?? job.last_error).title}
+            </h3>
+            <p className="mt-1 text-xs text-muted">
+              {job.status === "rejected"
+                ? `Streaming providers reviewed "${dropTitle}" and sent it back. Fix the points below, then retry. Your release is updated in place, not duplicated.`
+                : `Sending "${dropTitle}" failed before it reached the stores. Fix the points below, then retry.`}
+            </p>
+            <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-paper">
+              {rejectionGuide(job.rejection_reason ?? job.last_error).steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            {job.rejection_reason && (
+              <p className="mt-4 rounded-lg bg-surface-2 p-2.5 text-[11px] text-muted">
+                Provider note: {job.rejection_reason}
+              </p>
+            )}
+            <div className="mt-5 flex justify-end gap-2">
+              <Button onClick={() => setHelpOpen(false)} className="!px-4 !py-2 text-xs">
+                Got it
+              </Button>
+            </div>
+          </div>
         </div>
       )}
 
