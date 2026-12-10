@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { createClient as createPublicClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseBody } from "@/lib/http";
 import { clientIp } from "@/lib/rate-limit";
@@ -59,6 +60,29 @@ export async function POST(req: Request) {
         ? "An account with this email already exists."
         : "Could not create account.";
     return NextResponse.json({ error: message }, { status: 400 });
+  }
+
+  // admin.createUser never sends the confirmation email, so without this step
+  // the artist is stuck unconfirmed with no link to click. Send it explicitly,
+  // and roll the account back if that fails so they can simply try again.
+  const mailer = createPublicClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const { error: mailError } = await mailer.auth.resend({
+    type: "signup",
+    email,
+    options: {
+      emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://preem.ng"}/artist/login`,
+    },
+  });
+  if (mailError) {
+    await supabase.auth.admin.deleteUser(created.user.id);
+    return NextResponse.json(
+      { error: "We couldn't send your confirmation email. Please try again in a few minutes." },
+      { status: 502 },
+    );
   }
 
   return NextResponse.json({ ok: true, needsConfirmation: true });
