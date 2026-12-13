@@ -136,6 +136,18 @@ export default async function ArtistPromotePage() {
                 title={featured.title}
                 message={`${featured.title} by ${artist.stage_name} — live now on Preem`}
               />
+              <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3">
+                <a
+                  href={`/api/artist/drops/${featured.id}/promo-card`}
+                  download
+                  className="rounded-full border border-line-strong px-4 py-2 text-xs font-bold text-paper hover:border-accent"
+                >
+                  Download story card (1080×1920)
+                </a>
+                <p className="text-[11px] text-muted">
+                  Post it to Instagram Stories, TikTok or Facebook, then paste the caption above.
+                </p>
+              </div>
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-line-strong p-4">
