@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ArtistShell } from "@/components/ArtistShell";
 import { ApprovalCelebration } from "./ApprovalCelebration";
+import { MissingInfoPrompt } from "./MissingInfoPrompt";
 import { WithdrawCard } from "./WithdrawCard";
 import { MIN_PAYOUT_KOBO } from "@/lib/payouts";
 import { Button } from "@/components/Button";
@@ -72,6 +73,16 @@ export default async function ArtistDashboardPage() {
   const ownShowIds = (shows ?? []).map((s) => s.id);
 
   if (!artist) redirect("/artist/login");
+
+  const { data: blockedJobs } = await createAdminClient()
+    .from("distribution_jobs")
+    .select("drop_id, drops!distribution_jobs_drop_id_fkey!inner(title, artist_id)")
+    .in("status", ["failed", "rejected"])
+    .eq("drops.artist_id", user.id);
+  const blockedReleases = (blockedJobs ?? []).map((j) => {
+    const drop = (Array.isArray(j.drops) ? j.drops[0] : j.drops) as { title: string } | null;
+    return { id: j.drop_id as string, title: drop?.title ?? "Untitled release" };
+  });
 
   // Withdrawable balance: this artist's sheet shares of unsettled success
   // rows (own drops plus contributor cuts on others' tracks), minus
@@ -211,6 +222,10 @@ export default async function ArtistDashboardPage() {
       artistId={user.id}
     >
       {!artist.approval_seen && <ApprovalCelebration />}
+      <MissingInfoPrompt
+        initialRightsHolderName={artist.rights_holder_name ?? null}
+        blockedReleases={blockedReleases}
+      />
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8 sm:px-8">
         {artist.approval_status !== "approved" && (
           <div className="mb-6 rounded-xl border border-line bg-surface p-4">

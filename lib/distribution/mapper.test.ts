@@ -59,7 +59,7 @@ describe("mapDropToRelease", () => {
     expect(release.tracks[0].lyrics).toBe("[00:01.00] yo");
   });
 
-  it("falls back to Preem when the rights holder setting is blank", () => {
+  it("leaves the rights holder blank rather than using a stage name", () => {
     const release = mapDropToRelease(
       {
         id: "d1",
@@ -74,7 +74,7 @@ describe("mapDropToRelease", () => {
       "2026-11-01",
       "   ",
     );
-    expect(release.rightsHolderName).toBe("Preem");
+    expect(release.rightsHolderName).toBe("");
   });
 });
 

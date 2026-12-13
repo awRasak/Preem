@@ -70,7 +70,7 @@ export function mapDropToRelease(
   drop: DropForDistribution,
   tracks: TrackForDistribution[],
   streetDate: string,
-  rightsHolderName: string | null = "Preem",
+  rightsHolderName: string | null = null,
 ): ReleaseInput {
   return {
     title: drop.title,
@@ -82,7 +82,7 @@ export function mapDropToRelease(
     copyrightYear: new Date(streetDate).getFullYear(),
     // Blank settings rows must still produce a valid C/P line; QC rejected
     // earlier releases whose copyright_holder was null.
-    rightsHolderName: rightsHolderName?.trim() || "Preem",
+    rightsHolderName: rightsHolderName?.trim() ?? "",
     tracks: tracks.map((t) => mapTrackToRelease(t, drop.artist.stage_name)),
   };
 }
