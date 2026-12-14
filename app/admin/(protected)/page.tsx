@@ -329,28 +329,6 @@ export default async function AdminPage({
       </div>
 
       <section>
-        <h2 className="mb-4 text-lg font-bold">
-          New artists, last 7 days ({newArtists?.length ?? 0})
-        </h2>
-        {(newArtists ?? []).length === 0 ? (
-          <p className="text-sm text-muted">No new artists this week.</p>
-        ) : (
-          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
-            {(newArtists ?? []).map((a) => (
-              <Link
-                key={a.id}
-                href={`/admin/artists/${a.id}`}
-                className="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-surface-2/50"
-              >
-                <span className="text-sm font-medium">{a.stage_name}</span>
-                <span className="flex-shrink-0 text-xs text-muted">{timeAgo(a.created_at)}</span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section>
         <h2 className="mb-4 text-lg font-bold">Needs attention</h2>
         {attention.length === 0 ? (
           <p className="text-sm text-muted">All clear — nothing needs you right now.</p>
@@ -420,6 +398,7 @@ export default async function AdminPage({
             icon={<Mic2 className="h-4 w-4" />}
             value={String(approvedArtists?.length ?? 0)}
             label="Artists"
+            note={newArtists?.length ? `+${newArtists.length} this week` : undefined}
             href="/admin/artists"
           />
         </div>

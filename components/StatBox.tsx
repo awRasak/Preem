@@ -4,11 +4,14 @@ export function StatBox({
   icon,
   value,
   label,
+  note,
   href,
 }: {
   icon: React.ReactNode;
   value: string;
   label: string;
+  // Optional small line under the label, for context such as "+5 this week".
+  note?: string;
   href?: string;
 }) {
   const inner = (
@@ -21,6 +24,7 @@ export function StatBox({
         <div className="text-[11px] font-bold uppercase tracking-wide text-muted">
           {label}
         </div>
+        {note && <div className="mt-0.5 text-[11px] text-accent">{note}</div>}
       </div>
     </>
   );
