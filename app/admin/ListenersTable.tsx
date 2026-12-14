@@ -11,6 +11,7 @@ export type AdminListener = {
   purchaseCount: number;
   totalSpentKobo: number;
   lastPurchaseAt: string;
+  streamCount: number;
 };
 
 const PAGE_SIZE = 20;
@@ -57,6 +58,7 @@ export function ListenersTable({ listeners }: { listeners: AdminListener[] }) {
             <tr className="border-b-2 border-line-strong text-left text-[10.5px] uppercase text-muted">
               <th className="pb-2 pr-4 font-bold">Listener</th>
               <th className="pb-2 pr-4 font-bold">Purchases</th>
+              <th className="pb-2 pr-4 font-bold">Streams</th>
               <th className="pb-2 pr-4 font-bold">Total spent</th>
               <th className="pb-2 pr-4 font-bold">Last purchase</th>
             </tr>
@@ -71,6 +73,7 @@ export function ListenersTable({ listeners }: { listeners: AdminListener[] }) {
                   </div>
                 </td>
                 <td className="py-2.5 pr-4 font-mono">{l.purchaseCount}</td>
+                <td className="py-2.5 pr-4 font-mono">{l.streamCount.toLocaleString("en-NG")}</td>
                 <td className="py-2.5 pr-4 font-mono">{formatNaira(l.totalSpentKobo)}</td>
                 <td className="py-2.5 text-xs text-muted">
                   {new Date(l.lastPurchaseAt).toLocaleDateString("en-NG", {

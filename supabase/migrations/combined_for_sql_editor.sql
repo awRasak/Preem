@@ -1491,3 +1491,19 @@ grant all on public.rate_limit_hits to service_role;
 
 -- 0048: per-artist rights holder name for (C)/(P) lines
 alter table public.artists add column if not exists rights_holder_name text;
+
+-- 0049: stream counts per listener
+create table if not exists public.track_plays (
+  id bigint generated always as identity primary key,
+  track_id uuid not null references public.drop_tracks (id) on delete cascade,
+  drop_id uuid not null references public.drops (id) on delete cascade,
+  fan_phone text,
+  fan_email text,
+  fan_user_id uuid,
+  created_at timestamptz not null default now()
+);
+create index if not exists track_plays_fan_phone_idx on public.track_plays (fan_phone);
+create index if not exists track_plays_fan_email_idx on public.track_plays (lower(fan_email));
+alter table public.track_plays enable row level security;
+revoke all on public.track_plays from anon, authenticated;
+grant all on public.track_plays to service_role;

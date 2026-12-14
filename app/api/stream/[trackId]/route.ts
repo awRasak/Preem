@@ -59,6 +59,9 @@ export async function GET(
   const artistId = Array.isArray(track.drop) ? track.drop[0]?.artist_id : track.drop?.artist_id;
 
   let authorized = false;
+  // Only fans who paid count as listeners. Artists and admins streaming their
+  // own catalogue are not recorded.
+  let paidListener = false;
 
   const identity = await getFanIdentity();
 
@@ -73,6 +76,7 @@ export async function GET(
       .or(`track_id.eq.${resolvedTrackId},track_id.is.null`);
     if ((candidates ?? []).some((c) => purchaseMatchesIdentity(c, identity))) {
       authorized = true;
+      paidListener = true;
     }
   }
 
@@ -102,6 +106,7 @@ export async function GET(
           .or(`track_id.eq.${resolvedTrackId},track_id.is.null`);
         if ((candidates ?? []).some((c) => purchaseMatchesIdentity(c, identity))) {
           authorized = true;
+          paidListener = true;
         }
       }
     }
@@ -117,6 +122,25 @@ export async function GET(
 
   if (error || !signed) {
     return NextResponse.json({ error: "Could not load track" }, { status: 500 });
+  }
+
+  if (paidListener && identity) {
+    // Best effort: a failed stream log must never block playback.
+    await admin
+      .from("track_plays")
+      .insert({
+        track_id: resolvedTrackId,
+        drop_id: track.drop_id,
+        fan_phone: identity.kind === "phone" ? identity.session.phone : null,
+        fan_email:
+          identity.kind === "phone"
+            ? identity.session.email ?? null
+            : identity.email?.toLowerCase() ?? null,
+        fan_user_id: identity.kind === "user" ? identity.userId : null,
+      })
+      .then(({ error: logError }) => {
+        if (logError) console.error("track_plays insert failed:", logError.message);
+      });
   }
 
   return NextResponse.json({ url: signed.signedUrl });
