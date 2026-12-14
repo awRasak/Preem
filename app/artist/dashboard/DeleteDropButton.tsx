@@ -53,8 +53,8 @@ export function DeleteDropButton({
       {error && <p className="mt-1 text-xs text-[#ff4d6d]">{error}</p>}
       <ConfirmDialog
         open={open}
-        title="Delete drop?"
-        description="Delete this drop? Drops with sales can't be deleted (use Archive instead) so buyers keep access. This cannot be undone."
+        title="Delete release?"
+        description="Delete this release? Releases with sales can't be deleted (use Archive instead) so buyers keep access. This cannot be undone."
         confirmLabel="Delete"
         onConfirm={handleDelete}
         onCancel={() => !loading && setOpen(false)}

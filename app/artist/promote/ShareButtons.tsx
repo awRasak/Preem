@@ -56,7 +56,7 @@ export function ShareButtons({
   return (
     <div>
       <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 truncate rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs text-muted">
+        <code className="min-w-0 flex-1 select-all truncate rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs text-muted">
           {url}
         </code>
         <button
@@ -85,7 +85,7 @@ export function ShareButtons({
           aria-label={`Share ${title} on X`}
           className={btn}
         >
-          X
+          Post on X
         </a>
         {canNativeShare && (
           <button type="button" onClick={nativeShare} className={btn}>
@@ -101,10 +101,14 @@ export function ShareButtons({
           {flash === "caption" ? "Copied!" : "Copy caption"}
         </button>
       </div>
-      <p className="mt-1.5 text-[11px] text-muted">
-        The caption is pre-written for Instagram &amp; TikTok — paste it with
-        the link.
-      </p>
+      <details className="mt-2 text-xs text-muted">
+        <summary className="cursor-pointer text-paper underline-offset-2 hover:underline">
+          Preview caption
+        </summary>
+        <p className="mt-1.5 whitespace-pre-wrap rounded-lg border border-line bg-surface-2 p-3">
+          {caption}
+        </p>
+      </details>
     </div>
   );
 }

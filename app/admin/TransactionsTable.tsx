@@ -247,7 +247,7 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px]">
+            <div className="overflow-x-auto"><table className="w-full min-w-[780px]">
               <thead>
                 <tr className="border-b border-line text-left text-[10px] font-bold uppercase tracking-wider text-muted">
                   <th className="px-4 py-3">Type</th>
@@ -307,7 +307,7 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
                   );
                 })}
               </tbody>
-            </table>
+            </table></div>
           </div>
         )}
 

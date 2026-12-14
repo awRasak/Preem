@@ -82,7 +82,7 @@ export function DropsManager({ drops }: { drops: ManagedDrop[] }) {
 
   const pendingCount = pendingIds?.length ?? 0;
   const pendingLabel =
-    pendingCount === 1 ? "this drop" : `these ${pendingCount} drops`;
+    pendingCount === 1 ? "this release" : `these ${pendingCount} releases`;
 
   const allSelected = drops.length > 0 && selected.size === drops.length;
 
@@ -137,7 +137,7 @@ export function DropsManager({ drops }: { drops: ManagedDrop[] }) {
       <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
         {drops.length === 0 && (
           <p className="p-5 text-sm text-muted">
-            No drops yet — publish your first one.
+            No releases yet — publish your first one.
           </p>
         )}
         {drops.map((drop) => {
@@ -229,7 +229,7 @@ export function DropsManager({ drops }: { drops: ManagedDrop[] }) {
 
       <ConfirmDialog
         open={pendingIds !== null}
-        title="Delete drop?"
+        title="Delete release?"
         description={`Delete ${pendingLabel}? Fans who already bought keep their access. This cannot be undone.`}
         confirmLabel={deleting ? "Deleting…" : pendingCount > 1 ? `Delete (${pendingCount})` : "Delete"}
         onConfirm={confirmDelete}

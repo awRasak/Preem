@@ -48,7 +48,7 @@ export function DiscoverLinksForm({ links }: { links: ArtistLink[] }) {
   return (
     <>
       <p className="mb-4 text-xs text-muted">
-        Add links to your already-released music elsewhere — shown on your drop
+        Add links to your already-released music elsewhere — shown on your release
         pages so fans can find your other tracks. Paste a song or album link
         for inline playback; artist profile links show as a button instead.
       </p>

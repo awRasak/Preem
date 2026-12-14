@@ -118,7 +118,7 @@ export function SongsTable({ songs }: { songs: AdminSong[] }) {
       {pageItems.length === 0 ? (
         <p className="text-sm text-muted">No matching songs.</p>
       ) : (
-        <table className="w-full">
+        <div className="overflow-x-auto"><table className="w-full">
           <thead>
             <tr className="border-b-2 border-line-strong text-left text-[10.5px] uppercase text-muted">
               <th className="pb-2 pr-4 font-bold">Song</th>
@@ -191,7 +191,7 @@ export function SongsTable({ songs }: { songs: AdminSong[] }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
 
       {totalPages > 1 && (

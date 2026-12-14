@@ -52,7 +52,7 @@ export function ListenersTable({ listeners }: { listeners: AdminListener[] }) {
       {pageItems.length === 0 ? (
         <p className="text-sm text-muted">No matching listeners.</p>
       ) : (
-        <table className="w-full">
+        <div className="overflow-x-auto"><table className="w-full">
           <thead>
             <tr className="border-b-2 border-line-strong text-left text-[10.5px] uppercase text-muted">
               <th className="pb-2 pr-4 font-bold">Listener</th>
@@ -82,7 +82,7 @@ export function ListenersTable({ listeners }: { listeners: AdminListener[] }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
 
       {totalPages > 1 && (

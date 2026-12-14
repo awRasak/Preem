@@ -100,7 +100,7 @@ export default function ArtistSignupPage() {
             <p className="text-xs text-muted">
               {confirmationEmail
                 ? "Didn't get it? Check your spam folder, then sign in once confirmed."
-                : "You can start building drops right away."}
+                : "You can start building releases right away."}
             </p>
             {error && <p className="mt-3 text-sm text-[#ff4d6d]">{error}</p>}
             <Link href="/artist/login" className="mt-4 inline-block text-xs font-bold text-paper underline">

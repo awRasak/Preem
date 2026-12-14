@@ -343,7 +343,7 @@ export function DropHeaderEditable({
         </Field>
       </div>
 
-      <Field label={hasSales ? "Minimum price (locked — this drop has sales)" : "Minimum price (₦)"}>
+      <Field label={hasSales ? "Minimum price (locked — this release has sales)" : "Minimum price (₦)"}>
         <Input
           type="number"
           min={1}
@@ -354,7 +354,7 @@ export function DropHeaderEditable({
         />
       </Field>
 
-      <Field label={hasSales ? "Drop type (locked — this drop has sales)" : "Drop type"}>
+      <Field label={hasSales ? "Drop type (locked — this release has sales)" : "Drop type"}>
         <div className="flex gap-2">
           {([
             { value: true, label: "Exclusive" },
@@ -380,7 +380,7 @@ export function DropHeaderEditable({
       {!isExclusive && (
         <Field
           label={
-            hasSales ? "Public release date (locked — this drop has sales)" : "Public release date"
+            hasSales ? "Public release date (locked — this release has sales)" : "Public release date"
           }
         >
           <DateTimePicker

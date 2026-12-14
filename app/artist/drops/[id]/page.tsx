@@ -45,7 +45,7 @@ export default async function ArtistDropDetailPage({
     .order("track_number", { ascending: true });
   const tracks = (tracksData ?? []) as DropTrack[];
 
-  // Pending audio-change requests for this drop's tracks, so each track
+  // Pending audio-change requests for this release's tracks, so each track
   // can show its review state instead of offering a duplicate form.
   const { data: changeRequestsData } = await supabase
     .from("track_change_requests")

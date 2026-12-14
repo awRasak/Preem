@@ -5,7 +5,7 @@ import { SplitSheetEditor, buildSheetPayload, type SheetArtist, type SheetInvite
 import { Button } from "@/components/Button";
 import { Spinner } from "@/components/Loader";
 
-// Per-track sheet manager for the drop page: loads the saved sheet (or
+// Per-track sheet manager for the release page: loads the saved sheet (or
 // empty = 100% owner), edits, saves. Owner row stored on the sheet is
 // folded back into the auto-remainder on load so the editor never shows a
 // stale owner share after claim-side drift.

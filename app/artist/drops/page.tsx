@@ -47,9 +47,9 @@ export default async function ArtistDropsPage({
     >
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8 sm:px-8">
         <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-xl font-bold">Drops</h1>
+          <h1 className="text-xl font-bold">Releases</h1>
           <Button href="/artist/drops/new" variant="primary">
-            + New drop
+            + New release
           </Button>
         </div>
         <div className="mb-4 flex gap-1">
@@ -70,7 +70,7 @@ export default async function ArtistDropsPage({
         <div className="divide-y divide-line rounded-xl border border-line">
           {(drops ?? []).length === 0 && (
             <p className="p-5 text-sm text-muted">
-              No drops yet — publish your first one.
+              No releases yet — publish your first one.
             </p>
           )}
           {(drops as Drop[] | null)?.map((drop) => {

@@ -36,7 +36,7 @@ export function QuickCaptureModal({
     // chrome. Desktop (sm+): the modal-over-backdrop treatment.
     <div ref={dialogRef} className="fixed inset-0 z-50 flex flex-col bg-bg px-5 py-6 sm:items-center sm:justify-center sm:bg-black/70 sm:p-4 sm:backdrop-blur-sm">
       <div className="flex flex-1 flex-col sm:flex-none sm:w-full sm:max-w-sm sm:rounded-xl sm:border sm:border-line-strong sm:bg-surface sm:p-6">
-        <h2 className="mb-4 text-lg font-bold">New drop</h2>
+        <h2 className="mb-4 text-lg font-bold">New release</h2>
         <label className="relative mb-4 block aspect-square w-full cursor-pointer overflow-hidden rounded-xl bg-surface-2">
           <input
             type="file"

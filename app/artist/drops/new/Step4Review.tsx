@@ -15,7 +15,7 @@ export function Step4Review({ state }: { state: WizardState }) {
   return (
     <div>
       <p className="mb-4 text-xs text-muted">
-        This is what fans will see on the drop page.
+        This is what fans will see on the release page.
       </p>
       <div className="mb-6 max-w-xs">
         <PreviewCard state={state} />

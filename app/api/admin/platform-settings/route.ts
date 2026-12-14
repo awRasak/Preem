@@ -15,7 +15,6 @@ const schema = z
     monipayEnabled: z.boolean(),
     squadEnabled: z.boolean(),
     ngnPerUsd: z.number().int().min(1).max(1000000),
-    rightsHolderName: z.string().trim().min(1).max(200),
   })
   .refine((v) => v.paystackEnabled || v.monipayEnabled || v.squadEnabled, {
     message: "At least one payment gateway must stay on.",
@@ -53,7 +52,6 @@ export async function PATCH(req: Request) {
       monipay_enabled: parsed.data.monipayEnabled,
       squad_enabled: parsed.data.squadEnabled,
       ngn_per_usd: parsed.data.ngnPerUsd,
-      rights_holder_name: parsed.data.rightsHolderName,
       updated_at: new Date().toISOString(),
     })
     .eq("id", true);

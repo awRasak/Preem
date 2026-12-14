@@ -27,3 +27,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Agent behavior
 
 - Always attempt to perform a task yourself (via API, CLI, code, or tools) and only hit a genuine brick wall before asking the user to do anything manually. Prefer self-service over delegating steps to the user.
+
+## Navigation and layout
+
+Before adding a page, menu item, tab, or section in any app (artist, admin, fan), read `docs/ux-navigation.md`. It sets the five-area limit, tab rules, the "Needs attention" rule, and the shared `SectionTabs` component.

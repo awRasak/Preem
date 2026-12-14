@@ -267,7 +267,21 @@ export default async function AdminPage({
     .sort((a, b) => (a.at < b.at ? 1 : -1))
     .slice(0, 15);
 
+  const { count: pendingAudioCount } = await supabase
+    .from("track_change_requests")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pending");
+
   const attention: { label: string; detail: string; href: string }[] = [
+    ...(pendingAudioCount && pendingAudioCount > 0
+      ? [
+          {
+            label: `${pendingAudioCount} audio change${pendingAudioCount === 1 ? "" : "s"} waiting for approval`,
+            detail: "Review in Support",
+            href: "/admin/support?tab=new",
+          },
+        ]
+      : []),
     ...(noBankNames.length > 0
       ? [
           {
@@ -312,6 +326,26 @@ export default async function AdminPage({
         <h1 className="text-xl font-bold">Dashboard</h1>
         <QuickCreateMenu />
       </div>
+
+      <section>
+        <h2 className="mb-4 text-lg font-bold">Needs attention</h2>
+        {attention.length === 0 ? (
+          <p className="text-sm text-muted">All clear — nothing needs you right now.</p>
+        ) : (
+          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+            {attention.map((a) => (
+              <Link
+                key={a.label}
+                href={a.href}
+                className="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-surface-2/50"
+              >
+                <span className="text-sm font-medium">{a.label}</span>
+                <span className="flex-shrink-0 text-xs font-bold text-accent">{a.detail} →</span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -375,7 +409,7 @@ export default async function AdminPage({
         {(pendingArtists ?? []).length === 0 ? (
           <p className="text-sm text-muted">No pending artist accounts.</p>
         ) : (
-          <table className="w-full">
+          <div className="overflow-x-auto"><table className="w-full">
             <thead>
               <tr className="border-b-2 border-line-strong text-left text-[10.5px] uppercase text-muted">
                 <th className="pb-2 font-bold">Artist</th>
@@ -393,27 +427,7 @@ export default async function AdminPage({
                 />
               ))}
             </tbody>
-          </table>
-        )}
-      </section>
-
-      <section>
-        <h2 className="mb-4 text-lg font-bold">Needs attention</h2>
-        {attention.length === 0 ? (
-          <p className="text-sm text-muted">All clear — nothing needs you right now.</p>
-        ) : (
-          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
-            {attention.map((a) => (
-              <Link
-                key={a.label}
-                href={a.href}
-                className="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-surface-2/50"
-              >
-                <span className="text-sm font-medium">{a.label}</span>
-                <span className="flex-shrink-0 text-xs font-bold text-accent">{a.detail} →</span>
-              </Link>
-            ))}
-          </div>
+          </table></div>
         )}
       </section>
 

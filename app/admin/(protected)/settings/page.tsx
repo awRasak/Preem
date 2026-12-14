@@ -28,7 +28,6 @@ export default async function AdminSettingsPage() {
         monipayEnabled={settings.monipayEnabled}
         squadEnabled={settings.squadEnabled}
         ngnPerUsd={settings.ngnPerUsd}
-        rightsHolderName={settings.rightsHolderName}
       />
       <DistributionCredits balance={creditBalance} ngnPerUsd={settings.ngnPerUsd} />
     </main>

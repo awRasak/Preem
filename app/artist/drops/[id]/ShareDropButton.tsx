@@ -95,7 +95,7 @@ export function ShareDropButton({
             className="absolute left-0 top-[calc(100%+8px)] z-30 hidden w-72 rounded-xl border border-line-strong bg-surface p-3 shadow-2xl shadow-black/40 sm:block"
           >
             <p className="mb-2 px-0.5 text-[10.5px] font-bold uppercase tracking-wide text-muted">
-              Share this drop
+              Share this release
             </p>
             <div className="mb-3 flex items-center gap-2">
               <input
@@ -133,7 +133,7 @@ export function ShareDropButton({
             className="fixed inset-0 z-50 sm:hidden"
             role="dialog"
             aria-modal="true"
-            aria-label="Share this drop"
+            aria-label="Share this release"
           >
             <div
               className="absolute inset-0 bg-black/70 backdrop-blur-sm"
@@ -148,7 +148,7 @@ export function ShareDropButton({
                 className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-strong"
                 aria-hidden="true"
               />
-              <p className="mb-3 text-sm font-bold">Share this drop</p>
+              <p className="mb-3 text-sm font-bold">Share this release</p>
               <div className="mb-3 flex items-center gap-2">
                 <input
                   readOnly

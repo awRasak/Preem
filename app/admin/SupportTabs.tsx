@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import { SupportRequestRow } from "./SupportRequestRow";
 import { AudioChangeRequestRow } from "./AudioChangeRequestRow";
+import { SectionTabs } from "@/components/SectionTabs";
 
 export type SupportTabItem =
   | {
@@ -37,52 +37,41 @@ const TABS: { key: Bucket; label: string; emptyText: string }[] = [
 ];
 
 export function SupportTabs({
+  activeTab,
   fresh,
   lingering,
   decided,
 }: {
+  activeTab: Bucket;
   fresh: SupportTabItem[];
   lingering: SupportTabItem[];
   decided: SupportTabItem[];
 }) {
-  const [active, setActive] = useState<Bucket>("new");
-
   const items: Record<Bucket, SupportTabItem[]> = {
     new: fresh,
     unresolved: lingering,
     resolved: decided,
   };
-  const current = items[active];
+  const current = items[activeTab];
 
   return (
     <div>
-      <div role="tablist" aria-label="Support requests" className="mb-6 flex gap-2 overflow-x-auto">
-        {TABS.map((tab) => {
-          const count = items[tab.key].length;
-          const selected = active === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => setActive(tab.key)}
-              className={`flex-shrink-0 rounded-full border px-4 py-2 text-xs font-bold transition-colors ${
-                selected
-                  ? "border-accent bg-surface-2 text-paper"
-                  : "border-line text-muted hover:text-paper"
-              }`}
-            >
-              {tab.label} ({count})
-            </button>
-          );
-        })}
-      </div>
+      <SectionTabs
+        label="Support requests"
+        activeKey={activeTab}
+        tabs={TABS.map((tab) => ({
+          key: tab.key,
+          label: tab.label,
+          href: `/admin/support?tab=${tab.key}`,
+          count: items[tab.key].length,
+        }))}
+        className="mb-6"
+      />
 
-      <div role="tabpanel">
+      <div>
         {current.length === 0 ? (
           <p className="text-sm text-muted">
-            {TABS.find((t) => t.key === active)?.emptyText}
+            {TABS.find((t) => t.key === activeTab)?.emptyText}
           </p>
         ) : (
           <div className="rounded-xl border border-line px-4">

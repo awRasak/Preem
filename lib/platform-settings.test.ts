@@ -52,7 +52,6 @@ describe("getPlatformSettings", () => {
       // Row predates the squad_enabled column -> read back as off.
       squadEnabled: false,
       ngnPerUsd: 1500,
-      rightsHolderName: "Preem",
     });
   });
 

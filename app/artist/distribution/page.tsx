@@ -13,7 +13,7 @@ import { artworkFallback } from "@/lib/placeholder";
 // provider: release status, the identifiers stores use (UPC/ISRC), and the
 // streaming royalties that now land in the same withdraw pot as sales.
 // Deliberately not a nav item (ArtistShell is full) -- reached from the
-// dashboard card and each drop's distribution panel.
+// dashboard card and each release's distribution panel.
 
 const STATUS_LABEL: Record<string, string> = {
   not_submitted: "Not submitted",
@@ -141,7 +141,7 @@ export default async function ArtistDistributionPage() {
 
   return (
     <ArtistShell
-      active="drops"
+      active="distribution"
       artistName={artist.stage_name}
       avatarUrl={artist.avatar_url ?? null}
       artistId={user.id}
@@ -182,15 +182,15 @@ export default async function ArtistDistributionPage() {
 
         {ownDrops.length === 0 ? (
           <div className="rounded-xl border border-line bg-surface p-6 text-center">
-            <p className="text-sm font-bold">No drops yet</p>
+            <p className="text-sm font-bold">No releases yet</p>
             <p className="mt-1 text-xs text-muted">
-              Create a drop, then open it to send it to streaming.
+              Create a release, then open it to send it to streaming.
             </p>
             <Link
               href="/artist/drops/new"
               className="mt-4 inline-block rounded-lg bg-accent px-4 py-2 text-sm font-bold text-ink"
             >
-              Create a drop
+              Create a release
             </Link>
           </div>
         ) : (
@@ -210,10 +210,10 @@ export default async function ArtistDistributionPage() {
                     : status === "rejected"
                       ? job?.rejection_reason
                         ? `Needs fixes: ${job.rejection_reason}`
-                        : "The provider asked for fixes — open the drop to retry"
+                        : "The provider asked for fixes — open the release to retry"
                       : status === "failed"
-                        ? "Submission failed — open the drop to retry"
-                        : "Not on streaming yet — open the drop to distribute";
+                        ? "Submission failed — open the release to retry"
+                        : "Not on streaming yet — open the release to distribute";
 
               return (
                 <section

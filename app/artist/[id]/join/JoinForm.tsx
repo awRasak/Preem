@@ -50,7 +50,7 @@ export function JoinForm({
           You&apos;ll hear first whenever {artistName} drops on Preem.
         </p>
         <Button href={backHref} variant="primary" className="w-full">
-          Browse {artistName}&apos;s drops
+          Browse {artistName}&apos;s releases
         </Button>
       </div>
     );

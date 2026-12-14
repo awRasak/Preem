@@ -431,7 +431,7 @@ export default function CreateDropWizard() {
           // empty = 100% owner, nothing to save.
           if (!payload) {
             throw new Error(
-              `Revenue split on "${draft?.title || `Track ${i + 1}`}" doesn't add up -- fix it on the drop page. Drop saved as ${drop.id}.`,
+              `Revenue split on "${draft?.title || `Track ${i + 1}`}" doesn't add up -- fix it on the release page. Drop saved as ${drop.id}.`,
             );
           }
           if (payload.splits.length === 0 && payload.invites.length === 0) continue;
@@ -443,7 +443,7 @@ export default function CreateDropWizard() {
           if (!sheetRes.ok) {
             const body = await sheetRes.json().catch(() => null);
             throw new Error(
-              body?.error ?? `Could not save the revenue split -- edit it on the drop page. Drop saved as ${drop.id}.`,
+              body?.error ?? `Could not save the revenue split -- edit it on the release page. Drop saved as ${drop.id}.`,
             );
           }
         }
@@ -462,10 +462,10 @@ export default function CreateDropWizard() {
         if (!distRes.ok) {
           const body = await distRes.json().catch(() => null);
           // Eligibility gate (sales/fee not yet met): publish still succeeds --
-          // the drop page's panel shows the meter and submits once unlocked.
+          // the release page's panel shows the meter and submits once unlocked.
           if (body?.code !== "locked") {
             throw new Error(
-              body?.error ?? `Drop is live but distribution failed -- retry it on the drop page.`,
+              body?.error ?? `Drop is live but distribution failed -- retry it on the release page.`,
             );
           }
         }
@@ -542,7 +542,7 @@ export default function CreateDropWizard() {
           >
             <ChevronLeft className="h-6 w-6" />
           </button>
-          <h1 className="text-xl font-bold">Create a drop</h1>
+          <h1 className="text-xl font-bold">Create a release</h1>
         </div>
         <p className="mb-6 text-xs font-bold uppercase tracking-wide text-muted">
           Step {step} of 4 · {STEP_TITLES[step]}

@@ -9,6 +9,7 @@ import { purchaseMatchesIdentity } from "@/lib/fan-ownership";
 import { createClient } from "@/lib/supabase/server";
 import { PHONE_SESSION_COOKIE, verifyPhoneSessionCookieValue } from "@/lib/phone-session";
 import { PhoneLookupForm } from "./PhoneLookupForm";
+import { SectionTabs } from "@/components/SectionTabs";
 import { PlayerRow } from "./PlayerRow";
 import { formatNaira, formatShowDate } from "@/lib/format";
 import type { PlayerTrack } from "@/lib/player-context";
@@ -75,12 +76,19 @@ window_start: new Date().toISOString(),
 
 export const revalidate = 0;
 
+const FAN_VIEWS = [
+  { key: "music", label: "Music" },
+  { key: "tickets", label: "Tickets" },
+  { key: "merch", label: "Merch" },
+] as const;
+
 export default async function MyDropsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sort?: string }>;
+  searchParams: Promise<{ sort?: string; view?: string }>;
 }) {
-  const { sort } = await searchParams;
+  const { sort, view: rawView } = await searchParams;
+  const view = rawView === "tickets" || rawView === "merch" ? rawView : "music";
   const sortMode = sort === "az" || sort === "artist" ? sort : "recent";
 
   const cookieStore = await cookies();
@@ -111,25 +119,45 @@ export default async function MyDropsPage({
       <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8">
         <NewDropNotifications items={notifications} />
 
-        {fan ? (
+        {fan || phoneSession ? (
           <>
-            <MyDropsLibrary userId={fan.id} userEmail={fan.email ?? undefined} sortMode={sortMode} continueSection />
-            <ShowTicketsSection userId={fan.id} userEmail={fan.email ?? undefined} />
-            <MerchOrdersSection userId={fan.id} userEmail={fan.email ?? undefined} />
-          </>
-        ) : !phoneSession ? (
-          <PhoneLookupForm />
-        ) : (
-          <>
-            <MyDropsLibrary
-              phone={phoneSession.phone}
-              email={phoneSession.email}
-              sortMode={sortMode}
-              continueSection
+            <SectionTabs
+              label="My account sections"
+              activeKey={view}
+              tabs={FAN_VIEWS.map((v) => ({ key: v.key, label: v.label, href: `/fans?view=${v.key}` }))}
+              className="mb-8"
             />
-            <ShowTicketsSection phone={phoneSession.phone} email={phoneSession.email} />
-            <MerchOrdersSection phone={phoneSession.phone} email={phoneSession.email} />
+            {view === "music" &&
+              (fan ? (
+                <MyDropsLibrary
+                  userId={fan.id}
+                  userEmail={fan.email ?? undefined}
+                  sortMode={sortMode}
+                  continueSection
+                />
+              ) : (
+                <MyDropsLibrary
+                  phone={phoneSession!.phone}
+                  email={phoneSession!.email}
+                  sortMode={sortMode}
+                  continueSection
+                />
+              ))}
+            {view === "tickets" &&
+              (fan ? (
+                <ShowTicketsSection userId={fan.id} userEmail={fan.email ?? undefined} />
+              ) : (
+                <ShowTicketsSection phone={phoneSession!.phone} email={phoneSession!.email} />
+              ))}
+            {view === "merch" &&
+              (fan ? (
+                <MerchOrdersSection userId={fan.id} userEmail={fan.email ?? undefined} />
+              ) : (
+                <MerchOrdersSection phone={phoneSession!.phone} email={phoneSession!.email} />
+              ))}
           </>
+        ) : (
+          <PhoneLookupForm />
         )}
       </main>
     </>

@@ -30,7 +30,13 @@ type AudioRow = {
   artists: unknown;
 };
 
-export default async function AdminSupportPage() {
+export default async function AdminSupportPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const { tab: rawTab } = await searchParams;
+  const activeTab = rawTab === "unresolved" || rawTab === "resolved" ? rawTab : "new";
   const supabase = await createClient();
 
   const [{ data: supportRequests }, { data: audioChanges }] = await Promise.all([
@@ -89,8 +95,11 @@ export default async function AdminSupportPage() {
   for (const row of ((supportRequests ?? []) as SupportRow[])) {
     bucket(row.status === "open", row.created_at, { kind: "support", row });
   }
+  // A pending audio change needs a decision, so it stays in New until decided,
+  // however old it is. Only open support requests can age into Unresolved.
   for (const row of ((audioChanges ?? []) as AudioRow[])) {
-    bucket(row.status === "pending", row.created_at, { kind: "audio", row });
+    if (row.status === "pending") fresh.push({ kind: "audio", row });
+    else decided.push({ kind: "audio", row });
   }
   const createdAtOf = (item: Item) => item.row.created_at;
   const byNewest = (a: Item, b: Item) =>
@@ -146,6 +155,7 @@ export default async function AdminSupportPage() {
     <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8">
       <h1 className="mb-6 text-xl font-bold">Support</h1>
       <SupportTabs
+        activeTab={activeTab}
         fresh={fresh.map(renderItem)}
         lingering={lingering.map(renderItem)}
         decided={decided.map(renderItem)}

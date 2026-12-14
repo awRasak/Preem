@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ArtistShell } from "@/components/ArtistShell";
 import { ApprovalCelebration } from "./ApprovalCelebration";
 import { MissingInfoPrompt } from "./MissingInfoPrompt";
+import { NeedsAttention } from "./NeedsAttention";
 import { WithdrawCard } from "./WithdrawCard";
 import { MIN_PAYOUT_KOBO } from "@/lib/payouts";
 import { Button } from "@/components/Button";
@@ -83,6 +84,25 @@ export default async function ArtistDashboardPage() {
     const drop = (Array.isArray(j.drops) ? j.drops[0] : j.drops) as { title: string } | null;
     return { id: j.drop_id as string, title: drop?.title ?? "Untitled release" };
   });
+
+  const attentionItems: { label: string; href: string }[] = [];
+  if (!artist.rights_holder_name && blockedReleases.length > 0) {
+    attentionItems.push({
+      label: "Add your full legal name for streaming credits",
+      href: `/artist/drops/${blockedReleases[0].id}`,
+    });
+  }
+  for (const r of blockedReleases) {
+    attentionItems.push({
+      label: `${r.title} was sent back by the stores. Fix it and retry`,
+      href: `/artist/drops/${r.id}`,
+    });
+  }
+  for (const d of drops ?? []) {
+    if (d.status === "published" && !d.artwork_path) {
+      attentionItems.push({ label: `${d.title} has no cover art`, href: `/artist/drops/${d.id}` });
+    }
+  }
 
   // Withdrawable balance: this artist's sheet shares of unsettled success
   // rows (own drops plus contributor cuts on others' tracks), minus
@@ -227,6 +247,7 @@ export default async function ArtistDashboardPage() {
         blockedReleases={blockedReleases}
       />
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8 sm:px-8">
+        <NeedsAttention items={attentionItems} />
         {artist.approval_status !== "approved" && (
           <div className="mb-6 rounded-xl border border-line bg-surface p-4">
             <p className="text-sm font-bold">
@@ -236,7 +257,7 @@ export default async function ArtistDashboardPage() {
             </p>
             <p className="mt-1 text-xs text-muted">
               {artist.approval_status === "pending"
-                ? "You can build everything here right away — your public profile and drops go live once an admin reviews your link."
+                ? "You can build everything here right away — your public profile and releases go live once an admin reviews your link."
                 : "Reach out to the Preem team if you think this is a mistake."}
             </p>
           </div>
@@ -244,7 +265,7 @@ export default async function ArtistDashboardPage() {
         <div className="mb-6 flex items-center justify-between">
           <h1 className="text-xl font-bold">Home</h1>
           <Button href="/artist/drops/new" variant="primary">
-            + New drop
+            + New release
           </Button>
         </div>
 
@@ -255,7 +276,7 @@ export default async function ArtistDashboardPage() {
             label={`Revenue (${((10000 - settings.dropCommissionBps) / 100).toFixed(0)}%)`}
           />
           <StatBox icon={<Users className="h-4 w-4" />} value={String(buyerCount)} label="Buyers" />
-          <StatBox icon={<Radio className="h-4 w-4" />} value={String(liveDropCount)} label="Live drops" />
+          <StatBox icon={<Radio className="h-4 w-4" />} value={String(liveDropCount)} label="Live releases" />
           <StatBox
             icon={<BarChart3 className="h-4 w-4" />}
             value={String(totalSales)}
@@ -297,7 +318,7 @@ export default async function ArtistDashboardPage() {
 
         {topDrops.length > 0 && (
           <div className="mb-8">
-            <h2 className="mb-4 text-lg font-bold">Top drops</h2>
+            <h2 className="mb-4 text-lg font-bold">Top releases</h2>
             <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
               {topDrops.map(({ drop, sales }, i) => (
                 <a
@@ -349,7 +370,7 @@ export default async function ArtistDashboardPage() {
           </div>
         )}
 
-        <h2 className="mb-4 text-lg font-bold">Your drops</h2>
+        <h2 className="mb-4 text-lg font-bold">Your releases</h2>
         <DropsManager
           drops={(drops as Drop[] | null)?.map((drop) => ({
             id: drop.id,

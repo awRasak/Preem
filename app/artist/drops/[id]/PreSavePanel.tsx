@@ -52,7 +52,7 @@ export function PreSavePanel({
                 {releaseDate ? ` · drops ${formatReleaseDate(releaseDate)}` : ""}
               </>
             ) : (
-              "Off — this drop has no coming-soon page"
+              "Off — this release has no coming-soon page"
             )}
           </p>
         </div>

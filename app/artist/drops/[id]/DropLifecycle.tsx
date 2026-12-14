@@ -65,7 +65,7 @@ export function DropLifecycle({ dropId, dropTitle, status, hasSales, isExclusive
       },
       delete: {
         action,
-        title: "Delete drop?",
+        title: "Delete release?",
         description: hasSales
           ? `This drop has sales, so it can't be deleted — that would erase purchase history and revoke buyers' access. Archive it instead.`
           : `Permanently delete "${dropTitle}"? This cannot be undone.`,

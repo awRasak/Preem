@@ -44,13 +44,14 @@ export function FeatureButton({
         onClick={toggle}
         disabled={busy}
         aria-pressed={isFeatured}
+        title="Shows this release at the top of your public artist page"
         className={`rounded-lg border px-3 py-2 text-xs font-bold transition-colors disabled:opacity-50 ${
           isFeatured
             ? "border-accent text-accent"
             : "border-line-strong hover:bg-surface-2"
         }`}
       >
-        {busy ? "…" : isFeatured ? "★ Featured" : "☆ Feature"}
+        {busy ? "…" : isFeatured ? "★ Pinned" : "☆ Pin to top"}
       </button>
       {error && (
         <p className="text-[11px] text-[#ff4d6d]">Couldn&apos;t save.</p>

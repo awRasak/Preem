@@ -84,11 +84,11 @@ export function ApprovalCelebration() {
           </>
         ) : (
           <>
-            <h2 className="mb-2 text-xl font-bold">Add your first drop</h2>
+            <h2 className="mb-2 text-xl font-bold">Add your first release</h2>
             <p className="mb-6 text-sm text-muted">Your fans can&apos;t wait.</p>
             <div className="flex flex-col gap-2">
               <Button variant="primary" className="w-full" href="/artist/drops/new">
-                + New drop
+                + New release
               </Button>
               <Button
                 type="button"

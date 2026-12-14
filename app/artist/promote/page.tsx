@@ -8,15 +8,30 @@ import { Avatar } from "@/components/Avatar";
 import { Badge } from "@/components/Badge";
 import { ShareButtons } from "./ShareButtons";
 import { FeatureButton } from "./FeatureButton";
+import { PromoCardLink } from "./PromoCardLink";
+import { CampaignBuilder, type CampaignRow } from "./CampaignBuilder";
+import { SectionTabs } from "@/components/SectionTabs";
 import { formatNaira, isDropLive } from "@/lib/format";
 import { artworkFallback } from "@/lib/placeholder";
 import { dropPath } from "@/lib/slug";
+
+const PROMOTE_VIEWS = [
+  { key: "share", label: "Share" },
+  { key: "ads", label: "Ads" },
+  { key: "fans", label: "Pre-save & fans" },
+] as const;
 
 // Promote hub: answers "where do I start" top-down. Step 1 is the stable
 // main link (the public artist page -- it never changes). Step 2 pins the
 // current single to the top of that page. Step 3 pushes individual songs.
 // Pre-saves and fan signup are secondary list-growers at the bottom.
-export default async function ArtistPromotePage() {
+export default async function ArtistPromotePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const { view: rawView } = await searchParams;
+  const view = rawView === "ads" || rawView === "fans" ? rawView : "share";
   const supabase = await createClient();
   const {
     data: { user },
@@ -65,6 +80,23 @@ export default async function ArtistPromotePage() {
   }
 
   const published = drops ?? [];
+
+  const { data: campaignRows } = await admin
+    .from("promotion_campaigns")
+    .select("id, budget_kobo, duration_days, status, headline, drops!promotion_campaigns_drop_id_fkey(title)")
+    .eq("artist_id", user.id)
+    .order("created_at", { ascending: false });
+  const campaigns: CampaignRow[] = (campaignRows ?? []).map((c) => {
+    const drop = (Array.isArray(c.drops) ? c.drops[0] : c.drops) as { title: string } | null;
+    return {
+      id: c.id as string,
+      title: drop?.title ?? "Untitled release",
+      budgetKobo: c.budget_kobo as number,
+      durationDays: c.duration_days as number,
+      status: c.status as string,
+      headline: c.headline as string,
+    };
+  });
   const featured = published.find((d) => d.id === artist.featured_drop_id) ?? null;
 
   return (
@@ -77,33 +109,43 @@ export default async function ArtistPromotePage() {
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8 sm:px-8">
         <h1 className="mb-2 text-xl font-bold">Promote</h1>
         <p className="mb-8 text-sm text-muted">
-          Start with your main link — it never changes. Then push individual
-          songs when you&apos;re running them.
+          Start with your main link. Share a release when you&apos;re running
+          it. Story cards and captions are ready for Instagram, TikTok and
+          Facebook: download the card, then paste the caption with the link.
         </p>
 
+        <SectionTabs
+          label="Promote views"
+          activeKey={view}
+          tabs={PROMOTE_VIEWS.map((v) => ({ key: v.key, label: v.label, href: `/artist/promote?view=${v.key}` }))}
+          className="mb-8"
+        />
+
+        {view === "share" && (
+        <>
         <section className="mb-8 rounded-xl border border-accent/40 bg-surface p-4">
           <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-accent">
-            Step 1 · Your main link
+            Your main link
           </p>
           <div className="mb-3 flex items-center gap-3">
             <Avatar src={artist.avatar_url} seed={artist.id} alt={artist.stage_name} size={40} />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold">{artist.stage_name} on Preem</p>
               <p className="text-xs text-muted">
-                Drops, shows, links — everything. Put this one in your bio.
+                Releases, shows, links — everything. Put this one in your bio.
               </p>
             </div>
           </div>
           <ShareButtons
             path={`/artist/${publicId}`}
             title={`${artist.stage_name} on Preem`}
-            message={`${artist.stage_name} on Preem — all my drops, shows, and links in one place`}
+            message={`${artist.stage_name} on Preem — all my releases, shows, and links in one place`}
           />
         </section>
 
         <section className="mb-8">
           <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted">
-            Step 2 · Featured drop
+            Pinned release
           </p>
           {featured ? (
             <div className="rounded-xl border border-line bg-surface p-4">
@@ -137,24 +179,15 @@ export default async function ArtistPromotePage() {
                 message={`${featured.title} by ${artist.stage_name} — live now on Preem`}
               />
               <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3">
-                <a
-                  href={`/api/artist/drops/${featured.id}/promo-card`}
-                  download
-                  className="rounded-full border border-line-strong px-4 py-2 text-xs font-bold text-paper hover:border-accent"
-                >
-                  Download story card (1080×1920)
-                </a>
-                <p className="text-[11px] text-muted">
-                  Post it to Instagram Stories, TikTok or Facebook, then paste the caption above.
-                </p>
+                <PromoCardLink dropId={featured.id} />
               </div>
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-line-strong p-4">
-              <p className="text-sm font-bold">No featured drop</p>
+              <p className="text-sm font-bold">No pinned release</p>
               <p className="mt-1 text-xs text-muted">
-                Your page leads with your newest drop. Feature your current
-                single below to pin it to the top instead.
+                Your page leads with your newest release. Pin your current single
+                below to put it at the top instead.
               </p>
             </div>
           )}
@@ -162,15 +195,15 @@ export default async function ArtistPromotePage() {
 
         <section className="mb-8">
           <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted">
-            Step 3 · Your songs
+            Push a release
           </p>
           <p className="mb-3 text-xs text-muted">
-            Push a specific song when you&apos;re actively running it.
+            Share a specific release when you&apos;re running it.
           </p>
           {published.length === 0 ? (
             <p className="text-sm text-muted">
-              No published drops yet — your main link above still works for
-              follows and pre-saves.
+              No published releases yet — your main link above still works for
+              followers and pre-saves.
             </p>
           ) : (
             <ul className="space-y-4">
@@ -210,24 +243,48 @@ export default async function ArtistPromotePage() {
                       title={drop.title}
                       message={`${drop.title} by ${artist.stage_name} — live now on Preem`}
                     />
+                    <div className="mt-2">
+                      <PromoCardLink dropId={drop.id} />
+                    </div>
                   </li>
                 );
               })}
             </ul>
           )}
         </section>
+        </>)}
 
+        {view === "ads" && (
+        <>
+        <section className="mb-8">
+          <h2 className="mb-1 text-base font-bold">Paid promotion</h2>
+          <p className="mb-3 text-xs text-muted">
+            Run a Facebook and Instagram ad for a release, paid from your Preem wallet.
+          </p>
+          <CampaignBuilder
+            releases={published.map((d) => ({
+              id: d.id,
+              title: d.title,
+              defaultHeadline: `${d.title} by ${artist.stage_name} — out now on Preem`,
+            }))}
+            campaigns={campaigns}
+          />
+        </section>
+        </>)}
+
+        {view === "fans" && (
+        <>
         <section className="mb-8">
           <h2 className="mb-1 text-base font-bold">Pre-save pages</h2>
           <p className="mb-3 text-xs text-muted">
             Coming-soon pages for your drafts. Fans leave a number and are
-            pinged the day the drop goes live.
+            pinged the day the release goes live.
           </p>
           {(presaveDrops ?? []).length === 0 ? (
             <p className="text-sm text-muted">
               No open pre-save pages —{" "}
               <Link href="/artist/drops" className="text-paper underline">
-                start one from a draft drop
+                start one from a draft release
               </Link>
               .
             </p>
@@ -251,18 +308,19 @@ export default async function ArtistPromotePage() {
           <h2 className="mb-1 text-base font-bold">Fan signup</h2>
           <p className="mb-3 text-xs text-muted">
             Your public list: phone numbers first, email optional.{" "}
-            {followerCount ?? 0} following
+            {followerCount ?? 0} followers
             {" · "}
             <Link href="/artist/listeners" className="text-paper underline">
-              View listeners
+              View followers
             </Link>
           </p>
           <ShareButtons
             path={`/artist/${publicId}/join`}
             title={`${artist.stage_name} fan signup`}
-            message={`Follow ${artist.stage_name} on Preem — hear every drop first`}
+            message={`Follow ${artist.stage_name} on Preem — hear every release first`}
           />
         </section>
+        </>)}
       </main>
     </ArtistShell>
   );

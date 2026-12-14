@@ -1,10 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 import {
   Home,
   Mic2,
@@ -15,11 +14,10 @@ import {
   ArrowLeftRight,
   Wallet,
   Settings,
-  MoreHorizontal,
-  X,
   ShoppingBag,
 } from "lucide-react";
 import { SignOutButton } from "./SignOutButton";
+import { SectionTabs } from "./SectionTabs";
 
 type AdminSection =
   | "home"
@@ -33,26 +31,65 @@ type AdminSection =
   | "merch"
   | "settings";
 
-const NAV_ITEMS: { section: AdminSection; label: string; href: string; icon: typeof Home }[] = [
-  { section: "home", label: "Home", href: "/admin", icon: Home },
-  { section: "artists", label: "Artists", href: "/admin/artists", icon: Mic2 },
-  { section: "songs", label: "Songs", href: "/admin/songs", icon: Music2 },
-  { section: "events", label: "Events", href: "/admin/events", icon: CalendarDays },
-  { section: "listeners", label: "Listeners", href: "/admin/listeners", icon: Users },
-  { section: "support", label: "Support", href: "/admin/support", icon: Mail },
-  { section: "transactions", label: "Transactions", href: "/admin/transactions", icon: ArrowLeftRight },
-  { section: "payouts", label: "Payouts", href: "/admin/payouts", icon: Wallet },
-  { section: "merch", label: "Merch", href: "/admin/merch", icon: ShoppingBag },
-  { section: "settings", label: "Settings", href: "/admin/settings", icon: Settings },
+// Five areas, the same grouping rule as the artist app (docs/ux-navigation.md).
+// Pages inside one area are tabs under it, so each page is one tap from its
+// siblings instead of one flat list of ten links.
+type AdminTab = { section: AdminSection; label: string; href: string; icon: typeof Home };
+type AdminArea = {
+  key: string;
+  label: string;
+  href: string;
+  icon: typeof Home;
+  tabs: AdminTab[];
+};
+
+const AREAS: AdminArea[] = [
+  { key: "home", label: "Home", href: "/admin", icon: Home, tabs: [] },
+  {
+    key: "catalogue",
+    label: "Catalogue",
+    href: "/admin/artists",
+    icon: Music2,
+    tabs: [
+      { section: "artists", label: "Artists", href: "/admin/artists", icon: Mic2 },
+      { section: "songs", label: "Songs", href: "/admin/songs", icon: Music2 },
+      { section: "events", label: "Events", href: "/admin/events", icon: CalendarDays },
+    ],
+  },
+  {
+    key: "audience",
+    label: "Audience",
+    href: "/admin/listeners",
+    icon: Users,
+    tabs: [
+      { section: "listeners", label: "Listeners", href: "/admin/listeners", icon: Users },
+      { section: "support", label: "Support", href: "/admin/support", icon: Mail },
+    ],
+  },
+  {
+    key: "money",
+    label: "Money",
+    href: "/admin/transactions",
+    icon: ArrowLeftRight,
+    tabs: [
+      { section: "transactions", label: "Transactions", href: "/admin/transactions", icon: ArrowLeftRight },
+      { section: "payouts", label: "Payouts", href: "/admin/payouts", icon: Wallet },
+      { section: "merch", label: "Merch", href: "/admin/merch", icon: ShoppingBag },
+    ],
+  },
+  { key: "settings", label: "Settings", href: "/admin/settings", icon: Settings, tabs: [] },
 ];
 
-// Mobile bottom bar stays at exactly 5 slots -- everything not listed here
-// lives behind the More sheet so the bar never crowds on small screens.
-const MOBILE_BAR_SECTIONS: AdminSection[] = ["home", "transactions", "artists", "payouts"];
+const ALL_TABS: AdminTab[] = AREAS.flatMap((area) => area.tabs);
+
+// Only counts that mean "someone needs to act" are shown. Totals (how many
+// drops or artists exist) are not, because a number that never changes
+// reads as noise.
+const ATTENTION_SECTIONS: AdminSection[] = ["support", "merch"];
 
 // Lives in a layout.tsx above every /admin/* page (except /admin/setup),
 // so it stays mounted across navigations instead of remounting per click --
-// active tab is derived from the URL rather than passed down, since a
+// active section is derived from the URL rather than passed down, since a
 // shared layout only renders once per navigation, not per page.
 export function AdminShell({
   children,
@@ -66,8 +103,6 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreDialogRef = useDialogA11y({ open: moreOpen, onClose: () => setMoreOpen(false) });
   const [searchQuery, setSearchQuery] = useState("");
 
   function handleSearch(e: React.FormEvent) {
@@ -79,15 +114,19 @@ export function AdminShell({
   }
 
   const active: AdminSection =
-    NAV_ITEMS.find((item) => item.href !== "/admin" && pathname.startsWith(item.href))?.section ??
-    "home";
+    ALL_TABS.find((tab) => pathname.startsWith(tab.href))?.section ??
+    (pathname.startsWith("/admin/settings") ? "settings" : "home");
 
-  const mobileBarItems = NAV_ITEMS.filter((item) => MOBILE_BAR_SECTIONS.includes(item.section));
-  const moreItems = NAV_ITEMS.filter((item) => !MOBILE_BAR_SECTIONS.includes(item.section));
-  const moreActive = moreItems.some((item) => item.section === active);
+  const currentArea = AREAS.find(
+    (area) => area.tabs.some((tab) => tab.section === active) || (area.key === "home" && active === "home") || (area.key === "settings" && active === "settings"),
+  );
+  const attentionCount = (area: AdminArea) =>
+    area.tabs.reduce(
+      (sum, tab) => sum + (ATTENTION_SECTIONS.includes(tab.section) ? badges?.[tab.section] ?? 0 : 0),
+      0,
+    );
 
-  const pill = (section: AdminSection) => {
-    const count = badges?.[section];
+  const pill = (count: number | undefined) => {
     if (count === undefined) return null;
     return (
       <span
@@ -113,16 +152,17 @@ export function AdminShell({
             priority
           />
         </Link>
-        {NAV_ITEMS.map((item) => {
-          const isActive = active === item.section;
-          const Icon = item.icon;
+        {AREAS.map((area) => {
+          const isActive = currentArea?.key === area.key;
+          const Icon = area.icon;
+          const count = attentionCount(area);
           return (
             <Link
-              key={item.section}
-              href={item.href}
+              key={area.key}
+              href={area.href}
               // Every /admin/* page is force-dynamic (revalidate = 0, since
               // an admin needs live data, not stale) -- without this, even
-              // clicking the tab you're already on re-triggers a full
+              // clicking the area you're already on re-triggers a full
               // server round trip for no reason.
               onClick={isActive ? (e) => e.preventDefault() : undefined}
               aria-current={isActive ? "page" : undefined}
@@ -133,8 +173,8 @@ export function AdminShell({
               }`}
             >
               <Icon className={`h-4 w-4 ${isActive ? "text-accent" : ""}`} />
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
-              {pill(item.section)}
+              <span className="min-w-0 flex-1 truncate">{area.label}</span>
+              {area.tabs.some((tab) => ATTENTION_SECTIONS.includes(tab.section)) ? pill(count) : null}
             </Link>
           );
         })}
@@ -178,6 +218,20 @@ export function AdminShell({
           <SignOutButton redirectTo="/admin/login" className="rounded-full border border-line-strong px-3 py-1.5 text-xs text-muted" />
         </nav>
 
+        {currentArea && currentArea.tabs.length > 0 && (
+          <SectionTabs
+            label={`${currentArea.label} sections`}
+            activeKey={active}
+            tabs={currentArea.tabs.map((tab) => ({
+              key: tab.section,
+              label: tab.label,
+              href: tab.href,
+              count: ATTENTION_SECTIONS.includes(tab.section) ? badges?.[tab.section] : undefined,
+            }))}
+            className="px-5 pt-12 sm:px-8 sm:pt-6"
+          />
+        )}
+
         <div className="pb-16 pt-12 sm:pb-0 sm:pt-0">{children}</div>
       </div>
 
@@ -202,13 +256,13 @@ export function AdminShell({
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
-        {mobileBarItems.map((item) => {
-          const isActive = active === item.section;
-          const Icon = item.icon;
+        {AREAS.map((area) => {
+          const isActive = currentArea?.key === area.key;
+          const Icon = area.icon;
           return (
             <Link
-              key={item.section}
-              href={item.href}
+              key={area.key}
+              href={area.href}
               onClick={isActive ? (e) => e.preventDefault() : undefined}
               aria-current={isActive ? "page" : undefined}
               className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-bold ${
@@ -216,69 +270,11 @@ export function AdminShell({
               }`}
             >
               <Icon className="h-4 w-4" />
-              {item.label}
-              {pill(item.section)}
+              {area.label}
             </Link>
           );
         })}
-        <button
-          type="button"
-          onClick={() => setMoreOpen((open) => !open)}
-          aria-expanded={moreOpen}
-          aria-label="More sections"
-          className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-bold ${
-            moreActive || moreOpen ? "text-accent" : "text-muted"
-          }`}
-        >
-          <MoreHorizontal className="h-4 w-4" />
-          More
-        </button>
       </nav>
-
-      {moreOpen && (
-        <div ref={moreDialogRef} className="fixed inset-0 z-50 sm:hidden" role="dialog" aria-modal="true" aria-label="More sections">
-          <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={() => setMoreOpen(false)}
-            aria-hidden="true"
-          />
-          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
-            <div className="flex items-center justify-between px-5 py-3">
-              <span className="text-sm font-bold">More</span>
-              <button
-                type="button"
-                onClick={() => setMoreOpen(false)}
-                aria-label="Close more sections"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-paper"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex flex-col px-2 pb-3">
-              {moreItems.map((item) => {
-                const isActive = active === item.section;
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.section}
-                    href={item.href}
-                    onClick={() => setMoreOpen(false)}
-                    aria-current={isActive ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium ${
-                      isActive ? "bg-surface-2 text-paper" : "text-muted"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {item.label}
-                    <span className="flex-1" />
-                    {pill(item.section)}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -61,7 +61,7 @@ export function Step3Pricing({
             Make this exclusive to Preem
           </span>
           <span className="mt-0.5 block text-[11px] text-muted">
-            Keep this drop only on Preem — it won&apos;t be released anywhere else.
+            Keep this release only on Preem — it won&apos;t be released anywhere else.
           </span>
         </span>
       </label>
@@ -75,7 +75,7 @@ export function Step3Pricing({
             min={new Date().toISOString().slice(0, 10)}
           />
           <p className="mt-1.5 text-[11px] text-muted">
-            When you plan to release this elsewhere. Preem stays exclusive to this drop until then.
+            When you plan to release this elsewhere. Preem stays exclusive to this release until then.
           </p>
         </Field>
       )}
@@ -95,7 +95,7 @@ export function Step3Pricing({
               Start a pre-save page
             </span>
             <span className="mt-0.5 block text-[11px] text-muted">
-              Fans see this drop as &quot;coming soon&quot;, leave their number, and get pinged
+              Fans see this release as &quot;coming soon&quot;, leave their number, and get pinged
               the day it goes live. Skip unless you&apos;re teasing an upcoming release.
             </span>
           </span>
@@ -141,7 +141,7 @@ export function Step3Pricing({
           <span className="mt-0.5 block text-[11px] text-muted">
             Pushed to Spotify, Apple Music, Boomplay and more with the street
             date set to your window end. Submits automatically once your drop
-            is eligible — earn it with sales, or unlock it from the drop page.
+            is eligible — earn it with sales, or unlock it from the release page.
           </span>
         </span>
       </label>

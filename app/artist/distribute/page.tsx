@@ -6,11 +6,11 @@ import { faqJsonLd, howToJsonLd, safeJsonLd, type FaqPair } from "@/lib/seo";
 export const metadata: Metadata = {
   title: "Distribute your music to Spotify, Apple Music & Boomplay from Nigeria",
   description:
-    "Preem pushes your release to Spotify, Apple Music, Boomplay and more from your drop page — built for Nigerian artists, with earnings paid out in naira.",
+    "Preem pushes your release to Spotify, Apple Music, Boomplay and more from your release page — built for Nigerian artists, with earnings paid out in naira.",
 };
 
 const STEPS = [
-  "Open your drop page and use the Distribution panel — or opt in while publishing.",
+  "Open your release page and use the Distribution panel — or opt in while publishing.",
   "Pick your street date (the countdown close is suggested) and the stores you want.",
   "Preem pushes your artwork and masters to the DSPs and tracks the review status back on the same panel.",
   "Stores typically ingest within a few days — Boomplay can take up to ~2 weeks, so plan your street date ahead.",
@@ -20,7 +20,7 @@ const STEPS = [
 const FAQ: FaqPair[] = [
   {
     q: "How much does it cost to distribute my music from Nigeria?",
-    a: "Uploading and releasing on Preem is free. DSP delivery is covered by your drop's sales — once sales cover the per-track distribution cost, distribution unlocks at no extra charge — or you can unlock it early with a one-time fee shown on your drop page. There's no monthly subscription and no yearly fee.",
+    a: "Uploading and releasing on Preem is free. DSP delivery is covered by your release's sales — once sales cover the per-track distribution cost, distribution unlocks at no extra charge — or you can unlock it early with a one-time fee shown on your release page. There's no monthly subscription and no yearly fee.",
   },
   {
     q: "Do I keep ownership of my music?",
@@ -49,7 +49,7 @@ export default function DistributeGuidePage() {
         </h1>
         <p className="mt-2 mb-8 text-sm text-muted">
           Preem pushes your releases to Spotify, Apple Music, Boomplay,
-          Audiomack and more — right from your own drop page. Built for
+          Audiomack and more — right from your own release page. Built for
           Nigerian artists: no monthly fee, no dollar account, and your
           earnings land in your bank in naira.
         </p>
@@ -83,7 +83,7 @@ export default function DistributeGuidePage() {
           <Link href="/artist/signup" className="text-paper underline">
             Create your artist account
           </Link>{" "}
-          or open your drop page to set up distribution.
+          or open your release page to set up distribution.
         </p>
         <p className="mt-5 text-sm text-muted">
           Comparing your options? Read{" "}
@@ -117,7 +117,7 @@ export default function DistributeGuidePage() {
               howToJsonLd({
                 name: "How to distribute your music to Spotify, Apple Music & Boomplay from Nigeria",
                 description:
-                  "Preem delivers your release to the DSPs from your drop page — no monthly or yearly fee, with earnings paid out in naira.",
+                  "Preem delivers your release to the DSPs from your release page — no monthly or yearly fee, with earnings paid out in naira.",
                 steps: STEPS.map((s, i) => ({ name: `Step ${i + 1}`, text: s })),
               }),
               faqJsonLd(FAQ),

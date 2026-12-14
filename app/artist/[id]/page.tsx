@@ -257,7 +257,7 @@ export default async function ArtistProfilePage({
 
   const socialLinks = SOCIAL_LINKS.filter(({ key }) => (artist as Artist)[key]);
   const bio = artist.bio ? sanitizeBio(artist.bio) : null;
-  // Past this length a bio runs several lines deep and pushes the Drops
+  // Past this length a bio runs several lines deep and pushes the Releases
   // section — the actual reason someone lands on this page — far down the
   // screen. Collapse it behind a fade that expands on hover instead.
   const bioIsLong = (bio?.length ?? 0) > 180;
@@ -357,7 +357,7 @@ export default async function ArtistProfilePage({
             />
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-bold uppercase tracking-wide text-accent">
-                Featured drop
+                Featured release
               </p>
               <p className="truncate text-lg font-bold">{featuredDrop.title}</p>
               <p className="mt-0.5 text-xs text-muted">
@@ -442,9 +442,9 @@ export default async function ArtistProfilePage({
           </>
         )}
 
-        <h2 className="mb-4 text-lg font-bold">Drops</h2>
+        <h2 className="mb-4 text-lg font-bold">Releases</h2>
         {(drops ?? []).length === 0 ? (
-          <p className="text-sm text-muted">No drops published yet.</p>
+          <p className="text-sm text-muted">No releases published yet.</p>
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
             {(drops as Drop[]).map((drop) => (
