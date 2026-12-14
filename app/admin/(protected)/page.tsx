@@ -137,10 +137,11 @@ export default async function AdminPage({
       .limit(5),
     supabase
       .from("artists")
-      .select("stage_name, created_at")
+      .select("id, stage_name, created_at, avatar_url")
       .eq("approval_status", "approved")
+      .gte("created_at", new Date(now - 7 * 86_400_000).toISOString())
       .order("created_at", { ascending: false })
-      .limit(3),
+      .limit(20),
     supabase
       .from("merch_items")
       .select("id, title, artist:artists!drops_artist_id_fkey(stage_name)")
@@ -326,6 +327,28 @@ export default async function AdminPage({
         <h1 className="text-xl font-bold">Dashboard</h1>
         <QuickCreateMenu />
       </div>
+
+      <section>
+        <h2 className="mb-4 text-lg font-bold">
+          New artists, last 7 days ({newArtists?.length ?? 0})
+        </h2>
+        {(newArtists ?? []).length === 0 ? (
+          <p className="text-sm text-muted">No new artists this week.</p>
+        ) : (
+          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+            {(newArtists ?? []).map((a) => (
+              <Link
+                key={a.id}
+                href={`/admin/artists/${a.id}`}
+                className="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-surface-2/50"
+              >
+                <span className="text-sm font-medium">{a.stage_name}</span>
+                <span className="flex-shrink-0 text-xs text-muted">{timeAgo(a.created_at)}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section>
         <h2 className="mb-4 text-lg font-bold">Needs attention</h2>
