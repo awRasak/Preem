@@ -79,6 +79,7 @@ export function DistributionPanel({
   const [rightsHolderName, setRightsHolderName] = useState(initialRightsHolderName ?? "");
   const [savingName, setSavingName] = useState(false);
   const [savedRightsHolderName, setSavedRightsHolderName] = useState(initialRightsHolderName ?? "");
+  const [editingName, setEditingName] = useState(false);
 
   const actionable =
     !job || job.status === "not_submitted" || job.status === "failed" || job.status === "rejected";
@@ -321,7 +322,22 @@ export function DistributionPanel({
         </div>
       )}
 
-      {actionable && (
+      {actionable && savedRightsHolderName && !editingName && (
+        <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+          <span className="min-w-0 truncate text-muted">
+            Legal name for streaming credits: <span className="text-paper">{savedRightsHolderName}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setEditingName(true)}
+            className="flex-shrink-0 font-bold text-accent underline underline-offset-2"
+          >
+            Edit
+          </button>
+        </div>
+      )}
+
+      {actionable && (!savedRightsHolderName || editingName) && (
         <div className="mt-3 rounded-lg border border-line bg-surface p-3.5">
           <label className="block">
             <span className="mb-1 block text-[11px] font-bold text-muted">
@@ -342,16 +358,26 @@ export function DistributionPanel({
               onClick={async () => {
                 setError(null);
                 setSavingName(true);
-                await saveRightsHolderName();
+                const saved = await saveRightsHolderName();
                 setSavingName(false);
+                if (saved) setEditingName(false);
               }}
-              disabled={savingName || rightsHolderName.trim() === savedRightsHolderName}
+              disabled={savingName || !rightsHolderName.trim()}
               className="!px-3 !py-1.5 text-xs"
             >
               {savingName ? "Saving…" : "Save name"}
             </Button>
-            {rightsHolderName.trim() === savedRightsHolderName && savedRightsHolderName && (
-              <span className="text-[11px] text-muted">Saved</span>
+            {editingName && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRightsHolderName(savedRightsHolderName);
+                  setEditingName(false);
+                }}
+                className="text-xs font-bold text-muted underline underline-offset-2"
+              >
+                Cancel
+              </button>
             )}
           </div>
           <p className="mt-1.5 text-[11px] text-muted">
