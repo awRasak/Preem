@@ -7,6 +7,7 @@ import { applyCommission, getPlatformSettings } from "@/lib/platform-settings";
 import { loadSheetContext, planArtistShares } from "@/lib/payout-shares";
 import { ArtistApprovalRow } from "../ArtistApprovalRow";
 import { QuickCreateMenu } from "./QuickCreateMenu";
+import { GiftShoutoutButton } from "../GiftShoutoutButton";
 
 export const revalidate = 0;
 
@@ -126,7 +127,7 @@ export default async function AdminPage({
       .limit(8),
     supabase
       .from("gifts")
-      .select("fan_name, amount_kobo, created_at, shoutout_sent_at, artist:artists(stage_name)")
+      .select("id, fan_name, amount_kobo, created_at, shoutout_sent_at, artist:artists(stage_name)")
       .eq("status", "success")
       .order("created_at", { ascending: false })
       .limit(6),
@@ -439,6 +440,7 @@ export default async function AdminPage({
           fan_name: string;
           amount_kobo: number;
           created_at: string;
+          id: string;
           shoutout_sent_at: string | null;
           artist: { stage_name: string } | { stage_name: string }[] | null;
         }[]).length === 0 ? (
@@ -449,12 +451,13 @@ export default async function AdminPage({
               fan_name: string;
               amount_kobo: number;
               created_at: string;
+              id: string;
               shoutout_sent_at: string | null;
               artist: { stage_name: string } | { stage_name: string }[] | null;
-            }[]).map((g, i) => {
+            }[]).map((g) => {
               const artist = Array.isArray(g.artist) ? g.artist[0] : g.artist;
               return (
-                <div key={i} className="flex items-center gap-3 p-4">
+                <div key={g.id} className="flex items-center gap-3 p-4">
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">
                       {g.fan_name} → {artist?.stage_name ?? "Unknown artist"}
@@ -464,6 +467,7 @@ export default async function AdminPage({
                     </div>
                   </div>
                   <div className="text-sm font-bold text-accent">{formatNaira(g.amount_kobo)}</div>
+                  {!g.shoutout_sent_at && <GiftShoutoutButton giftId={g.id} />}
                 </div>
               );
             })}

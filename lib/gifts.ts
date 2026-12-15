@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendGiftThankYouEmail } from "@/lib/email";
+import { sendGiftShoutout } from "@/lib/gift-shoutout";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type GiftRow = {
   id: string;
@@ -59,6 +61,10 @@ export async function markGiftSuccess(
       amountKobo: gift.amount_kobo,
       reference: gift.paystack_ref,
     }).catch((err) => console.error("sendGiftThankYouEmail failed:", err));
+
+    sendGiftShoutout(createAdminClient(), gift.id).catch((err) =>
+      console.error("sendGiftShoutout failed:", err),
+    );
   }
 
   return (updated ?? gift) as GiftRow;
