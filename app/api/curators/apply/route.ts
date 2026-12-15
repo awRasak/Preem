@@ -17,6 +17,7 @@ const schema = z.object({
   genre: z.string().trim().min(2).max(60),
   followers_count: z.number().int().min(0).max(10_000_000),
   bio: z.string().trim().max(500).optional().nullable(),
+  rate_naira: z.number().positive().max(10_000_000),
 });
 
 // Public curator intake. A curator applies to join the marketplace; an admin
@@ -62,6 +63,7 @@ export async function POST(req: Request) {
     genre: input.genre,
     followers_count: input.followers_count,
     bio: input.bio ?? null,
+    rate_kobo: Math.round(input.rate_naira * 100),
     status: "pending",
   });
 

@@ -134,6 +134,13 @@ export async function POST() {
         .eq("paid_out", false),
     ]);
 
+  const { data: unpaidWalletRows } = await admin
+    .from("artist_wallet_entries")
+    .select("id, amount_kobo")
+    .eq("artist_id", user.id)
+    .eq("paid_out", false);
+  const walletIds = (unpaidWalletRows ?? []).map((w) => w.id as string);
+
   const purchaseIds = [...shares.keys()];
   const giftIds = (unpaidGifts ?? []).map((g) => g.id);
   const merchIds = (unpaidMerch ?? []).map((m) => m.id);
@@ -144,7 +151,8 @@ export async function POST() {
     giftIds.length === 0 &&
     merchIds.length === 0 &&
     ticketIds.length === 0 &&
-    royaltyIds.length === 0
+    royaltyIds.length === 0 &&
+    walletIds.length === 0
   ) {
     return NextResponse.json(
       {
@@ -183,6 +191,7 @@ export async function POST() {
   const claimedMerchIds: string[] = [];
   const claimedTicketIds: string[] = [];
   const claimedRoyaltyIds: string[] = [];
+  const claimedWalletIds: string[] = [];
   let claimedKobo = 0;
   let transferAttempted = false;
 
@@ -202,6 +211,12 @@ export async function POST() {
         .from("royalty_earnings")
         .update({ paid_out: false, paid_at: null })
         .in("id", claimedRoyaltyIds);
+    }
+    if (claimedWalletIds.length > 0) {
+      await admin
+        .from("artist_wallet_entries")
+        .update({ paid_out: false, paid_at: null })
+        .in("id", claimedWalletIds);
     }
   }
 
@@ -258,6 +273,21 @@ export async function POST() {
       for (const row of claimed ?? []) {
         claimedTicketIds.push(row.id);
         claimedKobo += applyCommission(row.amount_kobo, settings.showCommissionBps);
+      }
+    }
+    if (walletIds.length > 0) {
+      // Campaign refunds are the artist's own money, so no commission applies.
+      const { data: claimed, error } = await admin
+        .from("artist_wallet_entries")
+        .update({ paid_out: true, paid_at: new Date().toISOString() })
+        .in("id", walletIds)
+        .eq("artist_id", user.id)
+        .eq("paid_out", false)
+        .select("id, amount_kobo");
+      if (error) throw new Error(error.message);
+      for (const row of claimed ?? []) {
+        claimedWalletIds.push(row.id);
+        claimedKobo += row.amount_kobo;
       }
     }
     if (royaltyIds.length > 0) {

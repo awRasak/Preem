@@ -15,6 +15,7 @@ type FormData = {
   genre: string;
   followers_count: string;
   bio: string;
+  rate_naira: string;
 };
 
 const PLATFORMS = [
@@ -37,6 +38,7 @@ export default function CuratorApplyPage() {
     genre: "Afrobeats",
     followers_count: "",
     bio: "",
+    rate_naira: "",
   });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -53,6 +55,7 @@ export default function CuratorApplyPage() {
         body: JSON.stringify({
           ...state,
           followers_count: Number(state.followers_count) || 0,
+          rate_naira: Number(state.rate_naira),
         }),
       });
       const body = await res.json().catch(() => null);
@@ -172,6 +175,20 @@ export default function CuratorApplyPage() {
             onChange={(e) => setState({ ...state, followers_count: e.target.value })}
             placeholder="15000"
           />
+        </Field>
+
+        <Field label="Your rate per placement (₦)">
+          <Input
+            required
+            type="number"
+            min="1"
+            value={state.rate_naira}
+            onChange={(e) => setState({ ...state, rate_naira: e.target.value })}
+            placeholder="10000"
+          />
+          <p className="mt-1.5 text-[11px] text-muted">
+            What you want for one placement. Artists pay this plus Preem&apos;s 20% markup, and you receive the full rate.
+          </p>
         </Field>
 
         <Field label="WhatsApp (optional)">

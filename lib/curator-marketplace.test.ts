@@ -9,11 +9,17 @@ const valid = {
   platform: "spotify",
   genre: "Afrobeats",
   followers_count: 15000,
+  rate_naira: 10000,
 };
 
 describe("validateCuratorApplication", () => {
   it("accepts a complete application", () => {
     expect(validateCuratorApplication(valid)).toMatchObject({ ok: true });
+  });
+
+  it("requires a rate per placement", () => {
+    expect(validateCuratorApplication({ ...valid, rate_naira: 0 })).toMatchObject({ ok: false });
+    expect(validateCuratorApplication({ ...valid, rate_naira: undefined })).toMatchObject({ ok: false });
   });
 
   it("rejects a bad email", () => {

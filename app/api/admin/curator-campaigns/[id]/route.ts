@@ -3,15 +3,30 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseBody } from "@/lib/http";
-import { campaignStatusLabel } from "@/lib/curator-marketplace";
+import {
+  cancelCampaign,
+  completeCampaign,
+  markCuratorPaidOut,
+} from "@/lib/curator-campaigns";
 
-const updateSchema = z.object({
-  status: z.enum(["pending", "active", "completed", "cancelled", "disputed"]).optional(),
-  streamsDelivered: z.number().int().min(0).optional(),
-  placementProofUrl: z.string().trim().url().optional().nullable(),
-});
+const actionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("complete"),
+    streamsDelivered: z.number().int().min(0).optional(),
+    placementProofUrl: z.string().trim().url().optional().nullable(),
+  }),
+  z.object({
+    action: z.literal("pay_curator"),
+    payoutReference: z.string().trim().min(3).max(120),
+  }),
+  z.object({
+    action: z.literal("cancel"),
+  }),
+]);
 
-// Admin updates a campaign's status, streams delivered, or placement proof.
+// Admin moves a placement through its money steps. Each action is a
+// conditional state change in lib/curator-campaigns, so repeats are refused
+// instead of paying out or refunding twice.
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -21,34 +36,28 @@ export async function PATCH(
     return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   }
 
-  const parsed = await parseBody(req, updateSchema);
+  const parsed = await parseBody(req, actionSchema);
   if (!parsed.ok) return parsed.response;
 
   const { id } = await params;
   const admin = createAdminClient();
+  const input = parsed.data;
 
-  const { data, error } = await admin
-    .from("curator_campaigns")
-    .update({
-      ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
-      ...(parsed.data.streamsDelivered !== undefined
-        ? { streams_delivered: parsed.data.streamsDelivered }
-        : {}),
-      ...(parsed.data.placementProofUrl !== undefined
-        ? { placement_proof_url: parsed.data.placementProofUrl }
-        : {}),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .select()
-    .single();
+  const result =
+    input.action === "complete"
+      ? await completeCampaign(admin, id, {
+          streamsDelivered: input.streamsDelivered,
+          placementProofUrl: input.placementProofUrl,
+        })
+      : input.action === "pay_curator"
+        ? await markCuratorPaidOut(admin, id, input.payoutReference)
+        : await cancelCampaign(admin, id);
 
-  if (error || !data) {
-    return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
+  if (!result.ok) {
+    return NextResponse.json({ error: result.error }, { status: 409 });
   }
-
   return NextResponse.json({
     ok: true,
-    campaign: { ...data, statusLabel: campaignStatusLabel(data.status) },
+    ...("refundedKobo" in result ? { refundedKobo: result.refundedKobo } : {}),
   });
 }

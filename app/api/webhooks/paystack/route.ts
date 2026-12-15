@@ -6,6 +6,7 @@ import { markShowTicketSuccess } from "@/lib/show-tickets";
 import { markGiftSuccess } from "@/lib/gifts";
 import { markMerchOrderSuccess } from "@/lib/merch";
 import { markDistributionUnlockSuccess } from "@/lib/distribution/unlock";
+import { markCuratorCampaignPaid } from "@/lib/curator-campaigns";
 import { claimGatewayPayment } from "@/lib/payment-dedup";
 
 const FORWARD_URL = process.env.MOTOKA_WEBHOOK_FORWARD_URL;
@@ -87,6 +88,7 @@ export async function POST(req: Request) {
       markGiftSuccess(supabase, event.data.reference, paidAmount),
       markMerchOrderSuccess(supabase, event.data.reference, paidAmount),
       markDistributionUnlockSuccess(supabase, event.data.reference, paidAmount),
+      markCuratorCampaignPaid(supabase, event.data.reference, paidAmount),
     ]);
   }
 

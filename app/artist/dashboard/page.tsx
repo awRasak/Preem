@@ -168,6 +168,14 @@ export default async function ArtistDashboardPage() {
   );
   let withdrawableKobo = 0;
   for (const kobo of shares.values()) withdrawableKobo += kobo;
+  // Refunded curator placements sit in the wallet until withdrawn.
+  const { data: walletRows } = await admin
+    .from("artist_wallet_entries")
+    .select("amount_kobo, paid_out")
+    .eq("artist_id", user.id);
+  withdrawableKobo += (walletRows ?? [])
+    .filter((w) => !w.paid_out)
+    .reduce((sum, w) => sum + (w.amount_kobo as number), 0);
   withdrawableKobo += (unpaidGifts ?? []).reduce(
     (sum, g) => sum + applyCommission(g.amount_kobo, settings.giftCommissionBps),
     0,

@@ -5,6 +5,7 @@ import { markShowTicketSuccess } from "./show-tickets";
 import { markGiftSuccess } from "./gifts";
 import { markMerchOrderSuccess } from "./merch";
 import { markDistributionUnlockSuccess } from "./distribution/unlock";
+import { markCuratorCampaignPaid } from "./curator-campaigns";
 
 // Catch-up sweep for Monipay: the popup's verify callback and the gateway
 // webhook are the normal capture paths, but if either is missed the money
@@ -20,7 +21,7 @@ const BATCH_SIZE = 5;
 const MAX_ROWS = 200;
 
 type Item = {
-  kind: "purchase" | "ticket" | "gift" | "merch" | "unlock";
+  kind: "purchase" | "ticket" | "gift" | "merch" | "unlock" | "campaign";
   ref: string;
   extras: string[];
   amountKobo: number;
@@ -45,12 +46,13 @@ type RowBase = {
 
 async function loadRows(admin: SupabaseClient): Promise<Item[]> {
   const unpaid = ["pending", "failed"];
-  const [purchases, tickets, gifts, merch, unlocks] = await Promise.all([
+  const [purchases, tickets, gifts, merch, unlocks, campaigns] = await Promise.all([
     admin.from("purchases").select("paystack_ref,amount_kobo,gateway").eq("gateway", "monipay").in("status", unpaid).limit(MAX_ROWS),
     admin.from("show_tickets").select("paystack_ref,amount_kobo,gateway").eq("gateway", "monipay").in("status", unpaid).limit(MAX_ROWS),
     admin.from("gifts").select("paystack_ref,amount_kobo,gateway").eq("gateway", "monipay").in("status", unpaid).limit(MAX_ROWS),
     admin.from("merch_orders").select("paystack_ref,amount_kobo,gateway").eq("gateway", "monipay").in("status", unpaid).limit(MAX_ROWS),
     admin.from("distribution_unlocks").select("reference,amount_kobo,previous_references").eq("status", "pending").limit(MAX_ROWS),
+    admin.from("curator_campaigns").select("payment_reference,fee_kobo,previous_payment_references").eq("payment_status", "unpaid").eq("payment_gateway", "monipay").limit(MAX_ROWS),
   ]);
 
   const items: Item[] = [];
@@ -72,6 +74,14 @@ async function loadRows(admin: SupabaseClient): Promise<Item[]> {
   add(gifts.data as RowBase[] | null, "gift");
   add(merch.data as RowBase[] | null, "merch");
   add(unlocks.data as RowBase[] | null, "unlock");
+  add(
+    (campaigns.data ?? []).map((c) => ({
+      reference: c.payment_reference,
+      amount_kobo: c.fee_kobo,
+      previous_references: c.previous_payment_references,
+    })) as RowBase[],
+    "campaign",
+  );
 
   return items.slice(0, MAX_ROWS);
 }
@@ -83,6 +93,7 @@ async function markPaid(admin: SupabaseClient, item: Item, ref: string, gross: n
     case "gift": return markGiftSuccess(admin, ref, gross);
     case "merch": return markMerchOrderSuccess(admin, ref, gross);
     case "unlock": return markDistributionUnlockSuccess(admin, ref, gross);
+    case "campaign": return markCuratorCampaignPaid(admin, ref, gross);
   }
 }
 

@@ -3,9 +3,12 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Field, Input } from "@/components/Field";
+import { Spinner } from "@/components/Loader";
 import { formatNaira } from "@/lib/format";
+import { launchPayment } from "@/lib/payment-popup";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { curatorPlatformLabel, campaignStatusLabel } from "@/lib/curator-marketplace";
+import { artistTotalKobo } from "@/lib/curator-pricing";
 
 export type MarketplaceDrop = {
   id: string;
@@ -22,20 +25,24 @@ type Curator = {
   genre: string;
   followers_count: number;
   bio: string | null;
+  rate_kobo: number | null;
 };
 
 type Campaign = {
   id: string;
   fee_kobo: number;
+  curator_rate_kobo: number | null;
   status: string;
+  payment_status: string;
+  payout_status: string;
   streams_delivered: number;
-  starts_at: string | null;
-  ends_at: string | null;
   placement_proof_url: string | null;
   curators: { name: string; playlist_name: string; platform: string } | null;
 };
 
 const PLATFORMS = ["spotify", "apple_music", "boomplay", "audiomack", "other"] as const;
+const POLL_MS = 2500;
+const POLL_TRIES = 48;
 
 export function CuratorMarketplace({ drops }: { drops: MarketplaceDrop[] }) {
   const [curators, setCurators] = useState<Curator[]>([]);
@@ -47,6 +54,8 @@ export function CuratorMarketplace({ drops }: { drops: MarketplaceDrop[] }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [bookingCurator, setBookingCurator] = useState<Curator | null>(null);
+  const [payingId, setPayingId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -74,16 +83,74 @@ export function CuratorMarketplace({ drops }: { drops: MarketplaceDrop[] }) {
     };
   }, [platform, genre, minFollowers, refreshKey]);
 
-  const visibleCurators = curators;
+  async function fetchCampaigns(): Promise<Campaign[]> {
+    const res = await fetch("/api/artist/curator-campaigns");
+    const body = await res.json().catch(() => null);
+    const list: Campaign[] = res.ok ? (body.campaigns ?? []) : [];
+    setCampaigns(list);
+    return list;
+  }
+
+  // The gateway webhook marks the placement paid. Poll until it lands, the
+  // same way the distribution unlock waits for its confirmation.
+  async function waitForPaid(campaignId: string): Promise<boolean> {
+    for (let i = 0; i < POLL_TRIES; i++) {
+      const list = await fetchCampaigns();
+      const found = list.find((c) => c.id === campaignId);
+      if (found?.payment_status === "paid") return true;
+      await new Promise((r) => setTimeout(r, POLL_MS));
+    }
+    return false;
+  }
+
+  async function startPayment(campaignId: string) {
+    setError(null);
+    setNotice(null);
+    setPayingId(campaignId);
+    const res = await fetch(`/api/artist/curator-campaigns/${campaignId}/pay`, { method: "POST" });
+    const body = await res.json().catch(() => null);
+    if (!res.ok || !body) {
+      setError(body?.error ?? "Could not start payment.");
+      setPayingId(null);
+      return;
+    }
+    await launchPayment(
+      {
+        gateway: body.gateway,
+        reference: body.reference,
+        amountKobo: body.amountKobo,
+        publicKey: body.publicKey,
+        email: body.email,
+      },
+      {
+        onSuccess: async () => {
+          setPayingId(null);
+          setConfirmingId(campaignId);
+          const paid = await waitForPaid(campaignId);
+          setConfirmingId(null);
+          if (paid) {
+            setNotice("Payment received. Your placement is live and the curator has been notified.");
+          } else {
+            setError("Payment received, but confirmation is taking longer than usual. It updates here automatically.");
+          }
+        },
+        onCancel: () => setPayingId(null),
+        onError: (message) => {
+          setError(message);
+          setPayingId(null);
+        },
+      },
+    );
+  }
 
   return (
     <div>
       <div className="mb-6">
         <h1 className="text-xl font-bold">Curators</h1>
         <p className="mt-1 max-w-2xl text-xs text-muted">
-          Browse approved playlist curators and book a placement for one of your
-          releases. You agree the fee with the curator and pay them directly.
-          Preem keeps the record of each campaign and its results.
+          Book a placement for one of your releases. You pay Preem through
+          checkout, and Preem pays the curator. Each placement&apos;s price is the
+          curator&apos;s rate plus a 20% Preem fee, shown before you pay.
         </p>
       </div>
 
@@ -128,13 +195,13 @@ export function CuratorMarketplace({ drops }: { drops: MarketplaceDrop[] }) {
       </div>
 
       <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-muted">
-        Curators {loading ? "" : `(${visibleCurators.length})`}
+        Curators {loading ? "" : `(${curators.length})`}
       </h2>
-      {!loading && visibleCurators.length === 0 && (
+      {!loading && curators.length === 0 && (
         <p className="mb-8 text-sm text-muted">No curators match these filters yet.</p>
       )}
       <ul className="mb-10 divide-y divide-line rounded-xl border border-line">
-        {visibleCurators.map((c) => (
+        {curators.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="min-w-0">
               <a
@@ -151,9 +218,23 @@ export function CuratorMarketplace({ drops }: { drops: MarketplaceDrop[] }) {
               <div className="text-xs text-muted">Curated by {c.name}</div>
               {c.bio && <p className="mt-1 text-xs text-muted">{c.bio}</p>}
             </div>
-            <Button className="!px-4 !py-2 text-xs" onClick={() => setBookingCurator(c)}>
-              Book placement
-            </Button>
+            <div className="flex items-center gap-3">
+              {c.rate_kobo ? (
+                <span className="text-right text-xs">
+                  <span className="block font-bold">{formatNaira(artistTotalKobo(c.rate_kobo))}</span>
+                  <span className="block text-muted">per placement</span>
+                </span>
+              ) : (
+                <span className="text-xs text-muted">No rate yet</span>
+              )}
+              <Button
+                className="!px-4 !py-2 text-xs"
+                disabled={!c.rate_kobo}
+                onClick={() => setBookingCurator(c)}
+              >
+                Book placement
+              </Button>
+            </div>
           </li>
         ))}
       </ul>
@@ -167,15 +248,35 @@ export function CuratorMarketplace({ drops }: { drops: MarketplaceDrop[] }) {
         <ul className="divide-y divide-line rounded-xl border border-line">
           {campaigns.map((c) => {
             const status = campaignStatusLabel(c.status as Parameters<typeof campaignStatusLabel>[0]);
+            const needsPayment = c.status === "pending" && c.payment_status === "unpaid";
             return (
               <li key={c.id} className="p-4 text-sm">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-bold">{c.curators?.playlist_name ?? "Playlist"}</span>
-                  <span className="text-xs text-muted">{status.label}</span>
+                  <span className="text-xs text-muted">
+                    {needsPayment ? "Awaiting payment" : status.label}
+                  </span>
                 </div>
                 <div className="mt-1 text-xs text-muted">
-                  {c.curators?.name} · Fee {formatNaira(c.fee_kobo)} · Streams reported {c.streams_delivered.toLocaleString("en-NG")}
+                  {c.curators?.name} · You pay {formatNaira(c.fee_kobo)} · Streams reported{" "}
+                  {c.streams_delivered.toLocaleString("en-NG")}
                 </div>
+                {needsPayment && (
+                  <div className="mt-2">
+                    <Button
+                      className="!px-3 !py-1.5 text-xs"
+                      disabled={payingId !== null || confirmingId !== null}
+                      onClick={() => startPayment(c.id)}
+                    >
+                      {payingId === c.id ? "Opening checkout…" : `Pay ${formatNaira(c.fee_kobo)}`}
+                    </Button>
+                  </div>
+                )}
+                {confirmingId === c.id && (
+                  <p className="mt-2 inline-flex items-center gap-2 text-xs text-muted">
+                    <Spinner size="xs" /> Confirming payment…
+                  </p>
+                )}
                 {c.placement_proof_url && (
                   <a
                     href={c.placement_proof_url}
@@ -197,11 +298,10 @@ export function CuratorMarketplace({ drops }: { drops: MarketplaceDrop[] }) {
           curator={bookingCurator}
           drops={drops}
           onClose={() => setBookingCurator(null)}
-          onBooked={(name) => {
+          onBooked={async (campaignId) => {
             setBookingCurator(null);
-            setNotice(`Placement booked with ${name}. Pay the curator directly and keep their proof of placement.`);
-            setError(null);
             setRefreshKey((k) => k + 1);
+            await startPayment(campaignId);
           }}
           onError={(message) => setError(message)}
         />
@@ -220,26 +320,22 @@ function BookingDialog({
   curator: Curator;
   drops: MarketplaceDrop[];
   onClose: () => void;
-  onBooked: (curatorName: string) => void;
+  onBooked: (campaignId: string) => void;
   onError: (message: string) => void;
 }) {
   const dialogRef = useDialogA11y({ open: true, onClose });
   const [dropId, setDropId] = useState(drops[0]?.id ?? "");
   const [trackId, setTrackId] = useState("");
-  const [feeNaira, setFeeNaira] = useState("");
-  const [startsAt, setStartsAt] = useState("");
-  const [endsAt, setEndsAt] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const selectedDrop = drops.find((d) => d.id === dropId);
+  const rate = curator.rate_kobo ?? 0;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
-    const naira = Number(feeNaira);
     if (!dropId) return setFormError("Choose a release.");
-    if (!Number.isFinite(naira) || naira <= 0) return setFormError("Enter the fee you agreed with the curator.");
     setSubmitting(true);
     try {
       const res = await fetch("/api/artist/curator-campaigns", {
@@ -249,17 +345,14 @@ function BookingDialog({
           curatorId: curator.id,
           dropId,
           trackId: trackId || null,
-          feeKobo: Math.round(naira * 100),
-          startsAt: startsAt ? new Date(startsAt).toISOString() : null,
-          endsAt: endsAt ? new Date(endsAt).toISOString() : null,
         }),
       });
       const body = await res.json().catch(() => null);
-      if (!res.ok) {
+      if (!res.ok || !body?.campaign?.id) {
         setFormError(body?.error || "Could not book this placement.");
         return;
       }
-      onBooked(curator.name);
+      onBooked(body.campaign.id as string);
     } catch {
       onError("Could not book this placement. Try again.");
     } finally {
@@ -283,8 +376,23 @@ function BookingDialog({
         <h3 id="booking-title" className="text-base font-bold">
           Book placement on {curator.playlist_name}
         </h3>
-        <p className="mt-1 text-xs text-muted">
-          You pay {curator.name} directly. Enter the fee you agreed.
+
+        <div className="mt-3 rounded-lg bg-surface-2 p-3 text-xs">
+          <div className="flex justify-between">
+            <span className="text-muted">Curator rate</span>
+            <span className="font-mono">{formatNaira(rate)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted">Preem fee (20%)</span>
+            <span className="font-mono">{formatNaira(artistTotalKobo(rate) - rate)}</span>
+          </div>
+          <div className="mt-2 flex justify-between border-t border-line pt-2 font-bold">
+            <span>You pay</span>
+            <span className="font-mono">{formatNaira(artistTotalKobo(rate))}</span>
+          </div>
+        </div>
+        <p className="mt-2 text-[11px] text-muted">
+          Preem pays {curator.name} the full rate once the placement is delivered.
         </p>
 
         <form onSubmit={submit} className="mt-4 space-y-3">
@@ -320,23 +428,6 @@ function BookingDialog({
               </select>
             </Field>
           )}
-          <Field label="Agreed fee (₦)">
-            <Input
-              type="number"
-              min={1}
-              value={feeNaira}
-              onChange={(e) => setFeeNaira(e.target.value)}
-              placeholder="5000"
-            />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Starts (optional)">
-              <Input type="date" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
-            </Field>
-            <Field label="Ends (optional)">
-              <Input type="date" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
-            </Field>
-          </div>
 
           {formError && <p className="text-xs text-red-400">{formError}</p>}
 
@@ -345,7 +436,7 @@ function BookingDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={submitting} className="!px-4 !py-2 text-xs">
-              {submitting ? "Booking…" : "Confirm placement"}
+              {submitting ? "Booking…" : `Continue to pay ${formatNaira(artistTotalKobo(rate))}`}
             </Button>
           </div>
         </form>

@@ -16,6 +16,7 @@ const decideSchema = z.object({
   curatorId: z.string().uuid(),
   status: z.enum(["approved", "rejected"]),
   adminNotes: z.string().trim().max(500).optional().nullable(),
+  rateKobo: z.number().int().positive().optional(),
 });
 
 // Admin lists curators with optional filters. Pending curators need review
@@ -70,7 +71,7 @@ export async function PATCH(req: Request) {
 
   const parsed = await parseBody(req, decideSchema);
   if (!parsed.ok) return parsed.response;
-  const { curatorId, status, adminNotes } = parsed.data;
+  const { curatorId, status, adminNotes, rateKobo } = parsed.data;
 
   const admin = createAdminClient();
   const { data, error } = await admin
@@ -78,6 +79,7 @@ export async function PATCH(req: Request) {
     .update({
       status,
       admin_notes: adminNotes ?? null,
+      ...(rateKobo !== undefined ? { rate_kobo: rateKobo } : {}),
       reviewed_by: adminUser.id,
       reviewed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),

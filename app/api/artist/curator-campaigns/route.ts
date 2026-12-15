@@ -4,19 +4,20 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseBody } from "@/lib/http";
 import { campaignStatusLabel, type CampaignStatus } from "@/lib/curator-marketplace";
+import { CURATOR_MARKUP_BPS, artistTotalKobo } from "@/lib/curator-pricing";
 
 const createSchema = z.object({
   curatorId: z.string().uuid(),
   dropId: z.string().uuid(),
   trackId: z.string().uuid().optional().nullable(),
-  feeKobo: z.number().int().positive(),
   startsAt: z.string().datetime().optional().nullable(),
   endsAt: z.string().datetime().optional().nullable(),
 });
 
-// Artist books a campaign with an approved curator for a release.
-// Fee is paid to the curator directly off-platform; Preem records the
-// agreement and tracks delivery status.
+// Artist books a placement with an approved curator for a release. The price
+// is set by the curator's rate plus Preem's markup, worked out here on the
+// server. The artist pays through the gateway (see /pay), and the placement
+// goes live once that payment is confirmed.
 export async function POST(req: Request) {
   const supabase = await createClient();
   const {
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
 
   const parsed = await parseBody(req, createSchema);
   if (!parsed.ok) return parsed.response;
-  const { curatorId, dropId, trackId, feeKobo, startsAt, endsAt } = parsed.data;
+  const { curatorId, dropId, trackId, startsAt, endsAt } = parsed.data;
 
   const admin = createAdminClient();
 
@@ -45,12 +46,15 @@ export async function POST(req: Request) {
   // Verify the curator exists and is approved.
   const { data: curator } = await admin
     .from("curators")
-    .select("id, status")
+    .select("id, status, rate_kobo")
     .eq("id", curatorId)
     .eq("status", "approved")
     .single();
   if (!curator) {
     return NextResponse.json({ error: "Curator not found or not approved." }, { status: 404 });
+  }
+  if (!curator.rate_kobo) {
+    return NextResponse.json({ error: "This curator hasn't set a rate yet." }, { status: 400 });
   }
 
   // Optional track must belong to this drop.
@@ -73,8 +77,11 @@ export async function POST(req: Request) {
       artist_id: user.id,
       drop_id: dropId,
       track_id: trackId ?? null,
-      fee_kobo: feeKobo,
+      fee_kobo: artistTotalKobo(curator.rate_kobo),
+      curator_rate_kobo: curator.rate_kobo,
+      markup_bps: CURATOR_MARKUP_BPS,
       status: "pending",
+      payment_status: "unpaid",
       starts_at: startsAt ?? null,
       ends_at: endsAt ?? null,
     })

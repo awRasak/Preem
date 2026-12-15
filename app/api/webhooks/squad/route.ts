@@ -10,6 +10,7 @@ import { markShowTicketSuccess } from "@/lib/show-tickets";
 import { markGiftSuccess } from "@/lib/gifts";
 import { markMerchOrderSuccess } from "@/lib/merch";
 import { markDistributionUnlockSuccess } from "@/lib/distribution/unlock";
+import { markCuratorCampaignPaid } from "@/lib/curator-campaigns";
 import { claimGatewayPayment } from "@/lib/payment-dedup";
 
 // POST https://preem.ng/api/webhooks/squad
@@ -73,19 +74,21 @@ export async function POST(req: Request) {
     if (!claimed) {
       return NextResponse.json({ received: true, matched: true, duplicate: true });
     }
-    const [purchase, ticket, gift, merch, unlock] = await Promise.all([
+    const [purchase, ticket, gift, merch, unlock, campaign] = await Promise.all([
       markPurchaseSuccess(supabase, reference, paidAmount),
       markShowTicketSuccess(supabase, reference, paidAmount),
       markGiftSuccess(supabase, reference, paidAmount),
       markMerchOrderSuccess(supabase, reference, paidAmount),
       markDistributionUnlockSuccess(supabase, reference, paidAmount),
+      markCuratorCampaignPaid(supabase, reference, paidAmount),
     ]);
     const matched =
       (purchase && purchase.status === "success") ||
       (ticket && ticket.status === "success") ||
       (gift && gift.status === "success") ||
       (merch && merch.status === "success") ||
-      (unlock && unlock.status === "paid");
+      (unlock && unlock.status === "paid") ||
+      (campaign && campaign.payment_status === "paid");
     if (matched) {
       console.log(`squad webhook: matched ${reference}`);
       return NextResponse.json({ received: true, matched: true });

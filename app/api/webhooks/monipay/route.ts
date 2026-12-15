@@ -10,6 +10,7 @@ import { markShowTicketSuccess } from "@/lib/show-tickets";
 import { markGiftSuccess } from "@/lib/gifts";
 import { markMerchOrderSuccess } from "@/lib/merch";
 import { markDistributionUnlockSuccess } from "@/lib/distribution/unlock";
+import { markCuratorCampaignPaid } from "@/lib/curator-campaigns";
 import { claimGatewayPayment } from "@/lib/payment-dedup";
 
 // POST https://preem.ng/api/webhooks/monipay
@@ -70,19 +71,21 @@ export async function POST(req: Request) {
       if (!claimed) continue;
 
       for (const target of targets) {
-        const [purchase, ticket, gift, merch, unlock] = await Promise.all([
+        const [purchase, ticket, gift, merch, unlock, campaign] = await Promise.all([
           markPurchaseSuccess(supabase, target, paidAmount),
           markShowTicketSuccess(supabase, target, paidAmount),
           markGiftSuccess(supabase, target, paidAmount),
           markMerchOrderSuccess(supabase, target, paidAmount),
           markDistributionUnlockSuccess(supabase, target, paidAmount),
+          markCuratorCampaignPaid(supabase, target, paidAmount),
         ]);
         if (
           (purchase && purchase.status === "success") ||
           (ticket && ticket.status === "success") ||
           (gift && gift.status === "success") ||
           (merch && merch.status === "success") ||
-          (unlock && unlock.status === "paid")
+          (unlock && unlock.status === "paid") ||
+          (campaign && campaign.payment_status === "paid")
         ) {
           matched = target;
           break;

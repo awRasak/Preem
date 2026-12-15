@@ -66,6 +66,7 @@ export type CuratorApplication = {
   genre: string;
   followers_count: number;
   bio?: string | null;
+  rate_naira: number;
 };
 
 // Validates a curator application before it is inserted. Keeps bad data out
@@ -82,6 +83,7 @@ export function validateCuratorApplication(
   const genre = String(i.genre ?? "").trim();
   const followersCount = Number(i.followers_count);
   const bio = i.bio ? String(i.bio).trim() : null;
+  const rateNaira = Number(i.rate_naira);
 
   const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const urlRe = /^https?:\/\/.+$/;
@@ -110,6 +112,9 @@ export function validateCuratorApplication(
   if (bio && bio.length > 500) {
     return { ok: false, error: "Bio must be under 500 characters." };
   }
+  if (!Number.isFinite(rateNaira) || rateNaira <= 0) {
+    return { ok: false, error: "Enter your rate per placement." };
+  }
 
   return {
     ok: true,
@@ -124,6 +129,7 @@ export function validateCuratorApplication(
       genre,
       followers_count: followersCount,
       bio,
+      rate_naira: rateNaira,
     },
   };
 }
