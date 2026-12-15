@@ -24,6 +24,7 @@ type AdminSection =
   | "artists"
   | "songs"
   | "events"
+  | "curators"
   | "listeners"
   | "support"
   | "transactions"
@@ -54,6 +55,7 @@ const AREAS: AdminArea[] = [
       { section: "artists", label: "Artists", href: "/admin/artists", icon: Mic2 },
       { section: "songs", label: "Songs", href: "/admin/songs", icon: Music2 },
       { section: "events", label: "Events", href: "/admin/events", icon: CalendarDays },
+      { section: "curators", label: "Curators", href: "/admin/curators", icon: Users },
     ],
   },
   {
@@ -85,7 +87,7 @@ const ALL_TABS: AdminTab[] = AREAS.flatMap((area) => area.tabs);
 // Only counts that mean "someone needs to act" are shown. Totals (how many
 // drops or artists exist) are not, because a number that never changes
 // reads as noise.
-const ATTENTION_SECTIONS: AdminSection[] = ["support", "merch"];
+const ATTENTION_SECTIONS: AdminSection[] = ["support", "merch", "curators"];
 
 // Lives in a layout.tsx above every /admin/* page (except /admin/setup),
 // so it stays mounted across navigations instead of remounting per click --

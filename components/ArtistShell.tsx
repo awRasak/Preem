@@ -15,6 +15,7 @@ export type ArtistSection =
   | "transactions"
   | "profile"
   | "promote"
+  | "curators"
   | "merch";
 
 type Tab = { section: ArtistSection; label: string; href: string };
@@ -54,8 +55,11 @@ const NAV_ITEMS: {
     label: "Promote",
     href: "/artist/promote",
     icon: Megaphone,
-    sections: ["promote"],
-    tabs: [],
+    sections: ["promote", "curators"],
+    tabs: [
+      { section: "promote", label: "Promote", href: "/artist/promote" },
+      { section: "curators", label: "Curators", href: "/artist/curators" },
+    ],
   },
   {
     key: "audience",

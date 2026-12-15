@@ -28,7 +28,7 @@ export default async function AdminProtectedLayout({
   // Sidebar count pills (support open tickets, drops, approved artists,
   // merch awaiting shipment) -- one parallel wave here in the layout so
   // every admin page gets them without refetching per tab.
-  const [{ count: openSupport }, { count: songsCount }, { count: artistsCount }, { count: merchCount }] =
+  const [{ count: openSupport }, { count: songsCount }, { count: artistsCount }, { count: merchCount }, { count: pendingCurators }] =
     await Promise.all([
       supabase.from("support_requests").select("id", { count: "exact", head: true }).eq("status", "open"),
       supabase.from("drops").select("id", { count: "exact", head: true }),
@@ -38,6 +38,7 @@ export default async function AdminProtectedLayout({
         .select("id", { count: "exact", head: true })
         .eq("status", "success")
         .neq("fulfillment", "delivered"),
+      supabase.from("curators").select("id", { count: "exact", head: true }).eq("status", "pending"),
     ]);
 
   return (
@@ -47,6 +48,7 @@ export default async function AdminProtectedLayout({
         songs: songsCount ?? 0,
         artists: artistsCount ?? 0,
         merch: merchCount ?? 0,
+        curators: pendingCurators ?? 0,
       }}
     >
       {children}
