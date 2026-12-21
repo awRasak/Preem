@@ -349,7 +349,7 @@ export async function submitDropJob({
 
   const { data: trackRows } = await admin
     .from("drop_tracks")
-    .select("id, title, track_number, audio_file_path, collaborators, lyrics, lyrics_lrc")
+    .select("id, title, track_number, audio_file_path, collaborators, lyrics, lyrics_lrc, genre, language, composer, songwriter, producer, lyricist, publisher, isrc")
     .eq("drop_id", dropId)
     .order("track_number", { ascending: true });
   // Keep every track. The previous filter silently dropped tracks whose audio

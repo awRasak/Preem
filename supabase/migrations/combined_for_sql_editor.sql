@@ -294,6 +294,14 @@ create table drop_tracks (
   min_price_kobo integer not null check (min_price_kobo > 0),
   collaborators text,
   lyrics text,
+  genre text,
+  language text,
+  composer text,
+  songwriter text,
+  producer text,
+  lyricist text,
+  publisher text,
+  isrc text,
   created_at timestamptz not null default now()
 );
 

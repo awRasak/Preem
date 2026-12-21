@@ -67,7 +67,7 @@ export async function loadDistributionChecklist({
   const artist = Array.isArray(drop.artist) ? drop.artist[0] : drop.artist;
   const { data: trackRows } = await admin
     .from("drop_tracks")
-    .select("id, title, track_number, audio_file_path, collaborators, lyrics, lyrics_lrc")
+    .select("id, title, track_number, audio_file_path, collaborators, lyrics, lyrics_lrc, genre, language, composer, songwriter, producer, lyricist, publisher, isrc")
     .eq("drop_id", dropId)
     .order("track_number", { ascending: true });
   // Unfiltered on purpose: a track without audio is flagged here, not silently dropped.

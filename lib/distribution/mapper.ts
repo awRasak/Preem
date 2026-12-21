@@ -21,6 +21,14 @@ export type TrackForDistribution = {
   collaborators: string | null;
   lyrics: string | null;
   lyrics_lrc: string | null;
+  genre?: string | null;
+  language?: string | null;
+  composer?: string | null;
+  songwriter?: string | null;
+  producer?: string | null;
+  lyricist?: string | null;
+  publisher?: string | null;
+  isrc?: string | null;
 };
 
 // Preem genres are already display strings via genreLabel(); providers take
@@ -65,6 +73,14 @@ export function mapTrackToRelease(
     ...(track.lyrics_lrc || track.lyrics
       ? { lyrics: track.lyrics_lrc ?? track.lyrics ?? undefined }
       : {}),
+    ...(track.genre ? { genre: track.genre } : {}),
+    ...(track.language ? { language: track.language } : {}),
+    ...(track.composer ? { composer: track.composer } : {}),
+    ...(track.songwriter ? { songwriter: track.songwriter } : {}),
+    ...(track.producer ? { producer: track.producer } : {}),
+    ...(track.lyricist ? { lyricist: track.lyricist } : {}),
+    ...(track.publisher ? { publisher: track.publisher } : {}),
+    ...(track.isrc ? { isrc: track.isrc } : {}),
   };
 }
 

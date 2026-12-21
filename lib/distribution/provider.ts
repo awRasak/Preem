@@ -32,6 +32,14 @@ export type ReleaseInput = {
     artistName?: string;
     featuredNames?: string;
     lyrics?: string;
+    genre?: string;
+    language?: string;
+    composer?: string;
+    songwriter?: string;
+    producer?: string;
+    lyricist?: string;
+    publisher?: string;
+    isrc?: string;
   }[];
 };
 

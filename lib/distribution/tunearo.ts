@@ -72,6 +72,14 @@ function trackPayload(track: ReleaseInput["tracks"][number]) {
     ...(track.artistName ? { primary_artist_name: track.artistName } : {}),
     ...(track.featuredNames ? { featured_artist_names: track.featuredNames } : {}),
     ...(track.lyrics ? { lyrics: track.lyrics } : {}),
+    ...(track.genre ? { primary_genre: track.genre } : {}),
+    ...(track.language ? { language: track.language } : {}),
+    ...(track.composer ? { composer: track.composer } : {}),
+    ...(track.songwriter ? { songwriter: track.songwriter } : {}),
+    ...(track.producer ? { producer: track.producer } : {}),
+    ...(track.lyricist ? { lyricist: track.lyricist } : {}),
+    ...(track.publisher ? { publisher: track.publisher } : {}),
+    ...(track.isrc ? { isrc: track.isrc } : {}),
   };
 }
 
