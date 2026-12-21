@@ -60,6 +60,8 @@ function releasePayload(input: ReleaseInput) {
     producer_copyright_holder: input.rightsHolderName,
     producer_copyright_year: input.copyrightYear,
     licensed_territories_include: "WORLD",
+    ...(input.previouslyReleased ? { previously_released: true } : {}),
+    ...(input.originalReleaseDate ? { original_release_date: input.originalReleaseDate } : {}),
   };
 }
 

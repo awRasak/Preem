@@ -94,6 +94,39 @@ export function Step1ReleaseSetup({
         />
       </Field>
 
+      <Field label="Re-release (optional)">
+        <label className="flex items-start gap-2 text-xs text-muted">
+          <input
+            type="checkbox"
+            checked={state.previouslyReleased}
+            onChange={(e) =>
+              onChange({
+                previouslyReleased: e.target.checked,
+                originalReleaseDate: e.target.checked ? state.originalReleaseDate : "",
+              })
+            }
+            className="mt-0.5 h-4 w-4 rounded border-input-border bg-surface text-accent"
+          />
+          <span>
+            This release was previously distributed on another platform and is
+            now being re-delivered through Preem.
+          </span>
+        </label>
+        {state.previouslyReleased && (
+          <div className="mt-2">
+            <span className="mb-1 block text-[11px] font-bold text-muted">
+              Original release date
+            </span>
+            <input
+              type="date"
+              value={state.originalReleaseDate}
+              onChange={(e) => onChange({ originalReleaseDate: e.target.value })}
+              className="w-full rounded-lg border border-input-border bg-surface px-3.5 py-2.5 text-base text-paper focus:border-accent"
+            />
+          </div>
+        )}
+      </Field>
+
       {state.releaseType === "single" ? (
         <Field label="Track file">
           <input

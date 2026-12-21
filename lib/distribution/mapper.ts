@@ -9,6 +9,8 @@ export type DropForDistribution = {
   window_end: string | null;
   artwork_path: string | null;
   artist: { stage_name: string };
+  previously_released?: boolean;
+  original_release_date?: string | null;
 };
 
 export type TrackForDistribution = {
@@ -83,6 +85,12 @@ export function mapDropToRelease(
     // Blank settings rows must still produce a valid C/P line; QC rejected
     // earlier releases whose copyright_holder was null.
     rightsHolderName: rightsHolderName?.trim() ?? "",
+    ...(drop.previously_released
+      ? {
+          previouslyReleased: true,
+          originalReleaseDate: drop.original_release_date ?? null,
+        }
+      : {}),
     tracks: tracks.map((t) => mapTrackToRelease(t, drop.artist.stage_name)),
   };
 }

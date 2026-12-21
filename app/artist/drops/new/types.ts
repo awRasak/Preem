@@ -53,6 +53,10 @@ export type WizardState = {
   // Distribution: push to streaming via the provider on publish, street
   // date derived from the window end. Retried from the drop page on failure.
   distributeOnRelease: boolean;
+  // Re-release support: this drop is a release that was previously
+  // distributed elsewhere and is now being re-delivered through Preem.
+  previouslyReleased: boolean;
+  originalReleaseDate: string;
 };
 
 export function defaultReleaseDate(): string {
@@ -95,6 +99,8 @@ export function initialWizardState(): WizardState {
     releaseDate: defaultReleaseDate(),
     presaveEnabled: true,
     distributeOnRelease: false,
+    previouslyReleased: false,
+    originalReleaseDate: "",
   };
 }
 

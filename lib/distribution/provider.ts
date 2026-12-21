@@ -20,6 +20,10 @@ export type ReleaseInput = {
   copyrightYear: number;
   // Full registered legal name for C Line (©) / P Line (℗).
   rightsHolderName: string;
+  // Re-release support: Tunearo marks the release as previously released and
+  // keeps the original release date on the DSP record.
+  previouslyReleased?: boolean;
+  originalReleaseDate?: string | null;
   tracks: {
     title: string;
     trackNumber: number;

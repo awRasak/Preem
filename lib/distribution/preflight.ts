@@ -88,6 +88,15 @@ export function distributionMetadataIssues({
 
   // The C/P line must be a registered legal name. A single word (including the
   // "Preem" fallback used when no name is set) is what Tunearo rejected.
+  // Re-release: an original release date must be supplied so DSPs keep the
+  // original release date on the record.
+  if (drop.previously_released && !drop.original_release_date?.trim()) {
+    issues.push({
+      code: "street_date",
+      message: "Enter the original release date for this re-release.",
+    });
+  }
+
   const holder = rightsHolderName?.trim() ?? "";
   if (holder.split(/\s+/).filter(Boolean).length < 2) {
     issues.push({

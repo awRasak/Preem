@@ -14,6 +14,12 @@ const schema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
   stores: z.array(z.string().trim().min(1).max(60)).max(40).optional(),
+  previouslyReleased: z.boolean().optional(),
+  originalReleaseDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .nullable(),
 });
 
 // Artist-triggered distribution: package the drop and submit it to the
@@ -41,6 +47,8 @@ export async function POST(
     artistId: user.id,
     streetDateOverride: parsed.data.streetDate ?? null,
     stores: parsed.data.stores ?? [],
+    previouslyReleased: parsed.data.previouslyReleased ?? null,
+    originalReleaseDate: parsed.data.originalReleaseDate ?? null,
   });
   if (!result.ok) {
     return NextResponse.json(

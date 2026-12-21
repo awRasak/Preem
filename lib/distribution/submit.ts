@@ -285,17 +285,21 @@ export async function submitDropJob({
   artistId,
   streetDateOverride = null,
   stores = [],
+  previouslyReleased = null,
+  originalReleaseDate = null,
 }: {
   admin: SupabaseClient;
   dropId: string;
   artistId: string;
   streetDateOverride?: string | null;
   stores?: string[];
+  previouslyReleased?: boolean | null;
+  originalReleaseDate?: string | null;
 }): Promise<SubmitDropJobResult> {
   const { data: drop } = await admin
     .from("drops")
     .select(
-      "id, title, release_type, genre, window_end, artwork_path, is_exclusive, artist_id, artist:artists!drops_artist_id_fkey(stage_name, approval_status, rights_holder_name)",
+      "id, title, release_type, genre, window_end, artwork_path, is_exclusive, artist_id, previously_released, original_release_date, artist:artists!drops_artist_id_fkey(stage_name, approval_status, rights_holder_name)",
     )
     .eq("id", dropId)
     .single();
@@ -354,6 +358,20 @@ export async function submitDropJob({
   const tracks = (trackRows ?? []) as TrackForDistribution[];
 
   const settings = await getPlatformSettings(admin);
+  // Persist re-release metadata if the artist set it from the panel, so
+  // the drop row stays the source of truth.
+  if (previouslyReleased !== null) {
+    await admin
+      .from("drops")
+      .update({
+        previously_released: previouslyReleased,
+        original_release_date: originalReleaseDate ?? null,
+      })
+      .eq("id", dropId);
+    drop.previously_released = previouslyReleased;
+    drop.original_release_date = originalReleaseDate ?? null;
+  }
+
   const streetDate = streetDateFor(drop.window_end, streetDateOverride);
 
   // Local QC gate. Tunearo charges per submitted track and does not refund a
@@ -370,6 +388,10 @@ export async function submitDropJob({
       window_end: drop.window_end,
       artwork_path: drop.artwork_path,
       artist: { stage_name: artistRow?.stage_name ?? "" },
+      previously_released:
+        previouslyReleased ?? drop.previously_released ?? false,
+      original_release_date:
+        originalReleaseDate ?? drop.original_release_date ?? null,
     },
     tracks,
     streetDate,
@@ -449,6 +471,10 @@ export async function submitDropJob({
         window_end: drop.window_end,
         artwork_path: drop.artwork_path,
         artist: { stage_name: artistRow?.stage_name ?? "" },
+        previously_released:
+          previouslyReleased ?? drop.previously_released ?? false,
+        original_release_date:
+          originalReleaseDate ?? drop.original_release_date ?? null,
       },
       tracks,
       onReleaseCreated: async (externalId) => {

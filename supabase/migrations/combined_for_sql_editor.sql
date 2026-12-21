@@ -1627,3 +1627,13 @@ alter table public.show_tickets
 
 comment on column public.show_tickets.scanned_at is
   'Timestamp when the ticket was scanned at the venue door. Null = not yet scanned.';
+
+
+-- Re-release support: a drop can be a release that was previously distributed
+-- elsewhere. Tunearo uses these fields to mark the release as previously
+-- released and to keep the original release date on the DSP record.
+alter table public.drops
+  add column if not exists previously_released boolean not null default false;
+
+alter table public.drops
+  add column if not exists original_release_date date;

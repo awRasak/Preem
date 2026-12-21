@@ -53,6 +53,8 @@ export type Drop = {
   archived_at: string | null;
   is_exclusive: boolean;
   featured_on_marquee?: boolean;
+  previously_released?: boolean;
+  original_release_date?: string | null;
   created_at: string;
   artist?: Pick<Artist, "id" | "stage_name" | "avatar_url">;
   tracks?: DropTrack[];

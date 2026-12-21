@@ -125,6 +125,8 @@ export default async function ArtistDropDetailPage({
           initialRightsHolderName={
             (Array.isArray(drop.artist) ? drop.artist[0]?.rights_holder_name : drop.artist?.rights_holder_name) ?? null
           }
+          previouslyReleased={Boolean((drop as { previously_released?: boolean }).previously_released)}
+          originalReleaseDate={(drop as { original_release_date?: string | null }).original_release_date ?? null}
           windowEnd={drop.window_end}
           isExclusive={Boolean(drop.is_exclusive)}
           initialEligibility={eligibility}

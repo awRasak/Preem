@@ -332,6 +332,11 @@ export default function CreateDropWizard() {
         // Persisted so the auto-distribute cron can still submit if the
         // publish-time call below never lands.
         distribute_on_release: mode === "publish" && state.distributeOnRelease,
+        previously_released: state.previouslyReleased,
+        original_release_date:
+          state.previouslyReleased && state.originalReleaseDate
+            ? state.originalReleaseDate
+            : null,
       };
 
       // Duplicate guard: an identical title from the same artist almost always

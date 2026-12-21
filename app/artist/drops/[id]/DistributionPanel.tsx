@@ -50,6 +50,8 @@ export function DistributionPanel({
   initialEligibility,
   initialJob,
   initialRightsHolderName,
+  previouslyReleased: previouslyReleasedProp,
+  originalReleaseDate: originalReleaseDateProp,
   checklist,
 }: {
   dropId: string;
@@ -59,6 +61,8 @@ export function DistributionPanel({
   initialEligibility: DistributionEligibility;
   initialJob: Job | null;
   initialRightsHolderName: string | null;
+  previouslyReleased: boolean;
+  originalReleaseDate: string | null;
   checklist: { items: ChecklistItem[]; ready: boolean } | null;
 }) {
   const router = useRouter();
@@ -79,6 +83,8 @@ export function DistributionPanel({
   const [rightsHolderName, setRightsHolderName] = useState(initialRightsHolderName ?? "");
   const [savingName, setSavingName] = useState(false);
   const [savedRightsHolderName, setSavedRightsHolderName] = useState(initialRightsHolderName ?? "");
+  const [previouslyReleased, setPreviouslyReleased] = useState(previouslyReleasedProp ?? false);
+  const [originalReleaseDate, setOriginalReleaseDate] = useState(originalReleaseDateProp ?? "");
   const [editingName, setEditingName] = useState(false);
 
   const actionable =
@@ -116,7 +122,11 @@ export function DistributionPanel({
     const res = await fetch(`/api/artist/drops/${dropId}/distribute`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ streetDate }),
+      body: JSON.stringify({
+        streetDate,
+        previouslyReleased,
+        originalReleaseDate: previouslyReleased ? originalReleaseDate : null,
+      }),
     });
     const body = await res.json().catch(() => null);
     setLoading(false);
@@ -339,7 +349,29 @@ export function DistributionPanel({
 
       {actionable && (!savedRightsHolderName || editingName) && (
         <div className="mt-3 rounded-lg border border-line bg-surface p-3.5">
-          <label className="block">
+          <label className="flex items-start gap-2 text-xs text-muted">
+            <input
+              type="checkbox"
+              checked={previouslyReleased}
+              onChange={(e) => setPreviouslyReleased(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-input-border bg-surface text-accent"
+            />
+            <span>This release was previously distributed elsewhere (re-release).</span>
+          </label>
+          {previouslyReleased && (
+            <label className="mt-2 block">
+              <span className="mb-1 block text-[11px] font-bold text-muted">
+                Original release date
+              </span>
+              <input
+                type="date"
+                value={originalReleaseDate}
+                onChange={(e) => setOriginalReleaseDate(e.target.value)}
+                className="w-full rounded-lg border border-input-border bg-surface px-3.5 py-2.5 text-base text-paper focus:border-accent"
+              />
+            </label>
+          )}
+          <label className="mt-3 block">
             <span className="mb-1 block text-[11px] font-bold text-muted">
               Your full legal name (for streaming credits)
             </span>
