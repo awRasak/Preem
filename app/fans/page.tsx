@@ -11,6 +11,8 @@ import { PHONE_SESSION_COOKIE, verifyPhoneSessionCookieValue } from "@/lib/phone
 import { PhoneLookupForm } from "./PhoneLookupForm";
 import { SectionTabs } from "@/components/SectionTabs";
 import { PlayerRow } from "./PlayerRow";
+import { RecentlyPlayed } from "@/components/RecentlyPlayed";
+import { NewReleasesFeed } from "@/components/NewReleasesFeed";
 import { formatNaira, formatShowDate } from "@/lib/format";
 import type { PlayerTrack } from "@/lib/player-context";
 import type { Drop } from "@/lib/types";
@@ -127,22 +129,34 @@ export default async function MyDropsPage({
               tabs={FAN_VIEWS.map((v) => ({ key: v.key, label: v.label, href: `/fans?view=${v.key}` }))}
               className="mb-8"
             />
-            {view === "music" &&
-              (fan ? (
-                <MyDropsLibrary
-                  userId={fan.id}
-                  userEmail={fan.email ?? undefined}
-                  sortMode={sortMode}
-                  continueSection
+            {view === "music" && (
+              <>
+                <NewReleasesFeed
+                  identity={
+                    fan
+                      ? { kind: "user", userId: fan.id, email: fan.email ?? null }
+                      : phoneSession
+                        ? { kind: "phone", session: phoneSession }
+                        : null
+                  }
                 />
-              ) : (
-                <MyDropsLibrary
-                  phone={phoneSession!.phone}
-                  email={phoneSession!.email}
-                  sortMode={sortMode}
-                  continueSection
-                />
-              ))}
+                {fan ? (
+                  <MyDropsLibrary
+                    userId={fan.id}
+                    userEmail={fan.email ?? undefined}
+                    sortMode={sortMode}
+                    continueSection
+                  />
+                ) : (
+                  <MyDropsLibrary
+                    phone={phoneSession!.phone}
+                    email={phoneSession!.email}
+                    sortMode={sortMode}
+                    continueSection
+                  />
+                )}
+              </>
+            )}
             {view === "tickets" &&
               (fan ? (
                 <ShowTicketsSection userId={fan.id} userEmail={fan.email ?? undefined} />
@@ -477,6 +491,7 @@ async function MyDropsLibrary({
         </section>
       )}
 
+      <RecentlyPlayed />
       <section>
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-lg font-bold">Your library</h2>
@@ -766,6 +781,12 @@ async function ShowTicketsSection({
                     <div className="mt-0.5 font-mono text-sm font-bold text-accent">
                       {t.ticket_code}
                     </div>
+                    <img
+                      src={`/api/ticket-qr?code=${encodeURIComponent(t.ticket_code)}`}
+                      alt="QR code"
+                      className="mx-auto mt-2 h-20 w-20 rounded"
+                      loading="lazy"
+                    />
                   </div>
                 )}
               </div>

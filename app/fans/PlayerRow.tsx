@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePlayer, type PlayerTrack } from "@/lib/player-context";
+import { trackRecentlyPlayed } from "@/components/RecentlyPlayed";
 import { artworkFallback } from "@/lib/placeholder";
 import { PauseIcon, PlayIcon } from "@/components/Icons";
 import { Spinner } from "@/components/Loader";
@@ -49,6 +50,14 @@ export function PlayerRow({
       toggle();
     } else {
       play({ trackId, title, artistName, artistId, artworkUrl, lyrics, lyricsLrc }, queue);
+      trackRecentlyPlayed({
+        trackId,
+        title,
+        artistName,
+        artistId,
+        artworkUrl,
+        trackPath: sharePath ?? `/drop/${dropId}`,
+      });
     }
   }
 

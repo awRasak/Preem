@@ -44,6 +44,8 @@ export function TrackDetailModal({
   const isFailed = isCurrent && error;
   const dialogRef = useDialogA11y({ open: true, onClose });
   const [downloading, setDownloading] = useState(false);
+  const [savingOffline, setSavingOffline] = useState(false);
+  const [savedOffline, setSavedOffline] = useState(false);
   const lrcLines = useMemo(() => (lyricsLrc ? parseLrc(lyricsLrc) : []), [lyricsLrc]);
   // currentTime only describes this track while it's the one actually
   // loaded/playing; otherwise nothing should be highlighted as active.
@@ -64,6 +66,23 @@ export function TrackDetailModal({
       toggle();
     } else {
       play({ trackId, title, artistName, artistId, artworkUrl, lyrics, lyricsLrc }, queue);
+    }
+  }
+
+  async function handleSaveOffline() {
+    setSavingOffline(true);
+    try {
+      // Fetch the signed URL, then fetch the audio bytes — both go through
+      // the service worker which caches them for offline playback.
+      const res = await fetch(`/api/fans/tracks/${trackId}/download`);
+      if (!res.ok) return;
+      const { url } = await res.json();
+      const audioRes = await fetch(url);
+      if (audioRes.ok) {
+        setSavedOffline(true);
+      }
+    } finally {
+      setSavingOffline(false);
     }
   }
 
@@ -160,6 +179,29 @@ export function TrackDetailModal({
             className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border-[1.5px] border-paper text-sm disabled:opacity-50"
           >
             {downloading ? <Spinner size="xs" /> : <DownloadIcon className="h-4 w-4" />}
+          </button>
+          <button
+            onClick={handleSaveOffline}
+            disabled={savingOffline || savedOffline}
+            aria-label={savedOffline ? "Saved for offline" : "Save for offline"}
+            title={savedOffline ? "Saved for offline" : "Save for offline"}
+            className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border-[1.5px] text-sm disabled:opacity-50 ${
+              savedOffline ? "border-[#34d399] text-[#34d399]" : "border-paper"
+            }`}
+          >
+            {savingOffline ? (
+              <Spinner size="xs" />
+            ) : savedOffline ? (
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M5 13l4 4L19 7" />
+              </svg>
+            ) : (
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            )}
           </button>
         </div>
 

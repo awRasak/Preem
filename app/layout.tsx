@@ -5,6 +5,7 @@ import "./globals.css";
 import { PlayerProvider } from "@/lib/player-context";
 import { PlayerBar } from "@/components/PlayerBar";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { OfflineIndicator } from "@/components/OfflineIndicator";
 
 const esKlarheit = localFont({
   src: [
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <PlayerBar />
         </PlayerProvider>
         <ServiceWorkerRegister />
+        <OfflineIndicator />
         <Analytics />
       </body>
     </html>
