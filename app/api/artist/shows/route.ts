@@ -14,6 +14,7 @@ const schema = z.object({
   ticket_price_kobo: z.number().int().positive().max(10_000_000),
   total_tickets: z.number().int().positive().max(100_000),
   cover_art_path: z.string().trim().max(400).optional().nullable(),
+  ticket_design_path: z.string().trim().max(400).optional().nullable(),
 });
 
 export async function POST(req: Request) {
@@ -40,6 +41,7 @@ export async function POST(req: Request) {
     ticket_price_kobo,
     total_tickets,
     cover_art_path,
+    ticket_design_path,
   } = parsed.data;
 
   // Block unpayable ticket prices below the platform floor.
@@ -79,6 +81,7 @@ export async function POST(req: Request) {
       ticket_price_kobo,
       total_tickets,
       cover_art_path: cover_art_path ?? null,
+      ticket_design_path: ticket_design_path ?? null,
       status: "published",
     })
     .select("id, slug, title, start_at")

@@ -15,6 +15,7 @@ const editSchema = z.object({
   ticket_price_kobo: z.number().int().positive().max(10_000_000),
   total_tickets: z.number().int().positive().max(100_000),
   cover_art_path: z.string().trim().max(400).optional().nullable(),
+  ticket_design_path: z.string().trim().max(400).optional().nullable(),
 });
 
 function validId(id: string) {
@@ -84,6 +85,7 @@ export async function PUT(
     ticket_price_kobo,
     total_tickets,
     cover_art_path,
+    ticket_design_path,
   } = parsed.data;
 
   if (ticket_price_kobo < MIN_CHECKOUT_KOBO) {
@@ -132,6 +134,7 @@ export async function PUT(
       ticket_price_kobo,
       total_tickets,
       cover_art_path: cover_art_path ?? null,
+      ticket_design_path: ticket_design_path ?? null,
     })
     .eq("id", id)
     .eq("artist_id", user.id)

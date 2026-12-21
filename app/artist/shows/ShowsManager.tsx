@@ -31,6 +31,7 @@ export type ManagedShow = {
   ticket_price_kobo: number;
   total_tickets: number;
   cover_art_path: string | null;
+  ticket_design_path: string | null;
   status: string;
   soldCount: number;
 };
@@ -45,6 +46,7 @@ type ShowFormState = {
   priceNaira: string;
   totalTickets: string;
   coverPath: string | null;
+  ticketDesignPath: string | null;
 };
 
 function toLocalInputValue(iso: string | null | undefined): string {
@@ -66,6 +68,7 @@ function emptyForm(): ShowFormState {
     priceNaira: "",
     totalTickets: "",
     coverPath: null,
+    ticketDesignPath: null,
   };
 }
 
@@ -80,6 +83,7 @@ function formFromShow(show: ManagedShow): ShowFormState {
     priceNaira: String(show.ticket_price_kobo / 100),
     totalTickets: String(show.total_tickets),
     coverPath: show.cover_art_path,
+    ticketDesignPath: (show as { ticket_design_path?: string | null }).ticket_design_path ?? null,
   };
 }
 
@@ -92,6 +96,7 @@ export function ShowsManager({ shows, artistId }: { shows: ManagedShow[]; artist
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
+  const [ticketDesignUploading, setTicketDesignUploading] = useState(false);
   const [pendingCancel, setPendingCancel] = useState<ManagedShow | null>(null);
   const [cancelling, setCancelling] = useState(false);
 
@@ -125,6 +130,35 @@ export function ShowsManager({ shows, artistId }: { shows: ManagedShow[]; artist
       setError("Could not upload the show art.");
     } finally {
       setUploading(false);
+      setUploadPercent(null);
+    }
+  }
+
+  async function handleTicketDesignChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setTicketDesignUploading(true);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) throw new Error("Your session expired — sign in again.");
+      const path = await uploadFileWithProgress(
+        artistId,
+        session.access_token,
+        "artwork",
+        file,
+        "ticket design",
+        (p) => setUploadPercent(p),
+      );
+      const publicUrl = supabase.storage.from("artwork").getPublicUrl(path).data.publicUrl;
+      set("ticketDesignPath", publicUrl);
+    } catch {
+      setError("Could not upload the ticket design.");
+    } finally {
+      setTicketDesignUploading(false);
       setUploadPercent(null);
     }
   }
@@ -191,6 +225,7 @@ export function ShowsManager({ shows, artistId }: { shows: ManagedShow[]; artist
           ticket_price_kobo: price,
           total_tickets: tickets,
           cover_art_path: form.coverPath,
+          ticket_design_path: form.ticketDesignPath,
         }),
       });
       const body = await res.json();
@@ -308,6 +343,39 @@ export function ShowsManager({ shows, artistId }: { shows: ManagedShow[]; artist
           </label>
         </div>
       </Field>
+      <Field label="Ticket design (optional — full ticket background)">
+        <div className="flex items-center gap-3">
+          {form.ticketDesignPath && (
+            <div className="relative h-12 w-16 flex-shrink-0 overflow-hidden rounded-lg bg-surface-2">
+              <Image src={form.ticketDesignPath} alt="" fill className="object-cover" sizes="64px" />
+            </div>
+          )}
+          <label className="cursor-pointer">
+            <span className="text-xs font-bold text-accent underline">
+              {ticketDesignUploading ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Spinner size="xs" /> Uploading…
+                </span>
+              ) : form.ticketDesignPath ? (
+                "Replace design"
+              ) : (
+                "Upload design"
+              )}
+            </span>
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleTicketDesignChange}
+              disabled={ticketDesignUploading}
+            />
+          </label>
+        </div>
+        <p className="mt-1 text-[11px] text-muted">
+          Uploaded as the ticket background. The pass code + QR code are
+          overlaid on top.
+        </p>
+      </Field>
       {uploading && <ProgressBar label="Uploading show art" percent={uploadPercent} />}
       {error && <p className="text-sm text-[#ff4d6d]">{error}</p>}
       <div className="flex gap-2">
@@ -331,6 +399,11 @@ export function ShowsManager({ shows, artistId }: { shows: ManagedShow[]; artist
 
   return (
     <div>
+      <div className="mb-3">
+        <a href="/artist/scan" className="text-xs font-bold text-accent underline">
+          Scan tickets at the door →
+        </a>
+      </div>
       {error && !adding && !editingId && <p className="mb-3 text-sm text-[#ff4d6d]">{error}</p>}
       <div className="rounded-xl border border-line">
         {shows.map((show) => {

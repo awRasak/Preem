@@ -18,6 +18,7 @@ export type ShowCardShow = {
   ticket_price_kobo: number;
   total_tickets: number;
   cover_art_path: string | null;
+  ticket_design_path?: string | null;
   soldCount: number;
   artist?: { id: string; stage_name: string; avatar_url: string | null };
   artist_name?: string;
@@ -106,6 +107,7 @@ export function ShowCard({
                 start_at: show.start_at,
                 sales_close_at: show.sales_close_at ?? null,
                 ticket_price_kobo: show.ticket_price_kobo,
+                ticket_design_path: show.ticket_design_path ?? null,
               }}
               artistName={artistName}
               tiers={show.tiers?.map((t) => ({

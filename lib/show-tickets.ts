@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { ticketQrDataUrl } from "@/lib/ticket-qr";
 import { sendTicketReceiptEmail } from "@/lib/email";
 
 // Idempotent twin of markPurchaseSuccess for show tickets -- safe to call
@@ -51,6 +52,13 @@ export async function markShowTicketSuccess(
     const rawShow = updated.shows as ShowInfo | ShowInfo[] | null;
     const show = Array.isArray(rawShow) ? rawShow[0] : rawShow;
     const artist = show ? (Array.isArray(show.artist) ? show.artist[0] : show.artist) : null;
+
+    // Generate the QR code for the ticket so door staff can scan it.
+    const qrDataUrl =
+      updated.ticket_code && /^PREEM-[A-Z0-9]{6,}$/i.test(updated.ticket_code)
+        ? await ticketQrDataUrl(updated.ticket_code).catch(() => null)
+        : null;
+
     sendTicketReceiptEmail({
       to: updated.fan_email,
       fanName: updated.fan_name,
@@ -62,6 +70,7 @@ export async function markShowTicketSuccess(
       amountKobo: updated.amount_kobo,
       reference: updated.paystack_ref,
       ticketCode: updated.ticket_code ?? null,
+      ticketQrDataUrl: qrDataUrl ?? null,
       coverArtPath: show?.cover_art_path ?? null,
     }).catch((err) => console.error("sendTicketReceiptEmail failed:", err));
   }

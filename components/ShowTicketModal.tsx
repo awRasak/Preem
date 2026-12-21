@@ -14,6 +14,7 @@ import { Button } from "@/components/Button";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { PaymentRecovery } from "@/components/PaymentRecovery";
 import { Spinner } from "@/components/Loader";
+import { TicketPreview } from "@/components/TicketPreview";
 import { Field, Input } from "@/components/Field";
 import { useBuyerDetails } from "@/components/useBuyerDetails";
 import { formatNaira, formatShowDate } from "@/lib/format";
@@ -65,6 +66,7 @@ export function BuyTicketButton({
     start_at: string;
     sales_close_at?: string | null;
     ticket_price_kobo: number;
+    ticket_design_path?: string | null;
   };
   artistName: string;
   tiers?: { id: string; name: string; price_kobo: number; quantity: number; design: string; design_image_path?: string | null; soldCount?: number }[];
@@ -306,34 +308,15 @@ export function BuyTicketButton({
                   confirmed{artistName ? ` by ${artistName}` : ""}. A receipt is on its way to{" "}
                   {fanEmail}.
                 </p>
-                <div className="mb-4 rounded-lg border border-line-strong bg-surface-2 p-4 text-left text-sm">
-                  <div className="mb-1 flex justify-between gap-2">
-                    <span className="text-muted">When</span>
-                    <span className="text-right">{formatShowDate(show.start_at)}</span>
-                  </div>
-                  <div className="mb-1 flex justify-between gap-2">
-                    <span className="text-muted">Where</span>
-                    <span className="text-right">
-                      {[show.venue, show.city].filter(Boolean).join(" · ") || "TBA"}
-                    </span>
-                  </div>
-                  <div className="mt-2 border-t border-line pt-2 font-mono text-xs text-muted">
-                    Reference {reference}
-                  </div>
-                  {ticketCode && (
-                    <div className="mt-3 rounded-lg border border-accent/30 bg-accent/10 p-3 text-center">
-                      <div className="text-[10px] font-bold uppercase tracking-wide text-muted">
-                        Entry pass code
-                      </div>
-                      <div className="mt-1 font-mono text-lg font-bold text-accent">
-                        {ticketCode}
-                      </div>
-                      <div className="mt-1 text-[10px] text-muted">
-                        Show this code at the venue for entry
-                      </div>
-                    </div>
-                  )}
-                </div>
+                <TicketPreview
+                  ticketCode={ticketCode ?? reference}
+                  showTitle={show.title}
+                  artistName={artistName ?? ""}
+                  showStartAt={show.start_at}
+                  showVenue={show.venue}
+                  showCity={show.city}
+                  ticketDesignPath={show.ticket_design_path ?? null}
+                />
                 <p className="mb-4 text-xs text-muted">
                   Keep your reference handy for entry.
                 </p>

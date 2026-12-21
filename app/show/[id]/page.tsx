@@ -29,6 +29,7 @@ type ShowRow = {
   ticket_price_kobo: number;
   total_tickets: number;
   cover_art_path: string | null;
+  ticket_design_path: string | null;
   status: string;
   artist:
     | { id: string; stage_name: string; avatar_url: string | null; approval_status?: string }
@@ -286,6 +287,7 @@ export default async function ShowPage({
                   start_at: show.start_at,
                   sales_close_at: show.sales_close_at ?? null,
                   ticket_price_kobo: show.ticket_price_kobo,
+                  ticket_design_path: show.ticket_design_path ?? null,
                 }}
                 artistName={artist?.stage_name ?? ""}
                 tiers={tiers.map((t) => ({

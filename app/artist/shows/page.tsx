@@ -63,6 +63,7 @@ export default async function ArtistShowsPage() {
             ticket_price_kobo: show.ticket_price_kobo,
             total_tickets: show.total_tickets,
             cover_art_path: show.cover_art_path,
+            ticket_design_path: (show as { ticket_design_path?: string | null }).ticket_design_path ?? null,
             status: show.status,
             soldCount: soldByShow.get(show.id) ?? 0,
           })) ?? []}

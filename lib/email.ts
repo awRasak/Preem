@@ -151,6 +151,7 @@ export async function sendTicketReceiptEmail({
   amountKobo,
   reference,
   ticketCode,
+  ticketQrDataUrl,
   coverArtPath,
 }: {
   to: string;
@@ -163,6 +164,7 @@ export async function sendTicketReceiptEmail({
   amountKobo: number;
   reference: string;
   ticketCode?: string | null;
+  ticketQrDataUrl?: string | null;
   coverArtPath?: string | null;
 }) {
   if (!resend) return;
@@ -209,10 +211,11 @@ export async function sendTicketReceiptEmail({
             <td style="padding: 8px 0; text-align: right; font-family: monospace; font-size: 12px;">${reference}</td>
           </tr>
         </table>
-        ${ticketCode ? `<div style="margin: 20px 0; padding: 16px; border: 2px dashed #ddd; border-radius: 8px; text-align: center;">
-          <div style="font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Entry pass code</div>
-          <div style="font-family: monospace; font-size: 24px; font-weight: bold; color: #1a1a1a;">${escapeHtml(ticketCode)}</div>
-          <div style="font-size: 11px; color: #aaa; margin-top: 4px;">Show this code at the venue for entry</div>
+        ${ticketCode ? `<div style="margin: 20px 0; padding: 20px; border: 2px dashed #ddd; border-radius: 8px; text-align: center;">
+          <div style="font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Entry pass code</div>
+          <div style="font-family: monospace; font-size: 24px; font-weight: bold; color: #1a1a1a; letter-spacing: 2px;">${escapeHtml(ticketCode)}</div>
+          ${ticketQrDataUrl ? `<div style="margin-top: 12px;"><img src="${ticketQrDataUrl}" alt="QR code" style="width: 120px; height: 120px; border-radius: 4px;" /></div>` : ""}
+          <div style="font-size: 11px; color: #aaa; margin-top: 4px;">Show this code — or scan the QR — at the venue for entry</div>
         </div>` : ""}
         <p style="color: #aaa; font-size: 12px; margin-top: 32px;">Keep your reference handy for entry. Questions? Reply to this email.</p>
       </div>
