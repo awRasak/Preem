@@ -1657,3 +1657,319 @@ alter table public.drop_tracks add column if not exists producer text;
 alter table public.drop_tracks add column if not exists lyricist text;
 alter table public.drop_tracks add column if not exists publisher text;
 alter table public.drop_tracks add column if not exists isrc text;
+
+-- Fan favorites: a fan can heart tracks to build a personal collection.
+-- Guest fans are identified by (phone, email) like purchases; signed-in
+-- fans by user_id. Same identity model as show_tickets / purchases.
+create table if not exists public.fan_favorites (
+  id uuid primary key default gen_random_uuid(),
+  fan_user_id uuid references auth.users(id) on delete cascade,
+  fan_phone text,
+  fan_email text,
+  track_id uuid not null references public.drop_tracks(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (fan_user_id, track_id),
+  unique (fan_phone, fan_email, track_id)
+);
+
+comment on table public.fan_favorites is
+  'Tracks a fan has hearted. Guest fans identified by (phone, email); signed-in by user_id.';
+
+create index if not exists idx_fan_favorites_user on public.fan_favorites(fan_user_id, created_at desc);
+create index if not exists idx_fan_favorites_phone on public.fan_favorites(fan_phone, fan_email, created_at desc);
+create index if not exists idx_fan_favorites_track on public.fan_favorites(track_id);
+
+alter table public.fan_favorites enable row level security;
+
+-- Fan playlists: named collections of tracks.
+create table if not exists public.fan_playlists (
+  id uuid primary key default gen_random_uuid(),
+  fan_user_id uuid references auth.users(id) on delete cascade,
+  fan_phone text,
+  fan_email text,
+  name text not null check (char_length(trim(name)) between 1 and 60),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+comment on table public.fan_playlists is
+  'Named track collections created by fans.';
+
+create index if not exists idx_fan_playlists_user on public.fan_playlists(fan_user_id, created_at desc);
+create index if not exists idx_fan_playlists_phone on public.fan_playlists(fan_phone, fan_email, created_at desc);
+
+alter table public.fan_playlists enable row level security;
+
+-- Playlist tracks: ordered list of tracks in a playlist.
+create table if not exists public.fan_playlist_tracks (
+  id uuid primary key default gen_random_uuid(),
+  playlist_id uuid not null references public.fan_playlists(id) on delete cascade,
+  track_id uuid not null references public.drop_tracks(id) on delete cascade,
+  position int not null default 0,
+  added_at timestamptz not null default now(),
+  unique (playlist_id, track_id)
+);
+
+create index if not exists idx_fan_playlist_tracks_playlist on public.fan_playlist_tracks(playlist_id, position);
+
+alter table public.fan_playlist_tracks enable row level security;
+
+-- RLS: fans can read/write their own favorites and playlists.
+-- Signed-in fans match by user_id; guest fans by (phone, email).
+create policy "fan_favorites owner read" on public.fan_favorites for select
+  using (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+create policy "fan_favorites owner write" on public.fan_favorites for insert
+  with check (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+create policy "fan_favorites owner delete" on public.fan_favorites for delete
+  using (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+create policy "fan_playlists owner read" on public.fan_playlists for select
+  using (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+create policy "fan_playlists owner write" on public.fan_playlists for insert
+  with check (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+create policy "fan_playlists owner update" on public.fan_playlists for update
+  using (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+create policy "fan_playlists owner delete" on public.fan_playlists for delete
+  using (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+create policy "fan_playlist_tracks owner read" on public.fan_playlist_tracks for select
+  using (
+    exists (
+      select 1 from public.fan_playlists p
+      where p.id = fan_playlist_tracks.playlist_id
+        and (
+          (p.fan_user_id is not null and p.fan_user_id = auth.uid())
+          or (p.fan_phone is not null and p.fan_email is not null)
+        )
+    )
+  );
+
+create policy "fan_playlist_tracks owner write" on public.fan_playlist_tracks for insert
+  with check (
+    exists (
+      select 1 from public.fan_playlists p
+      where p.id = fan_playlist_tracks.playlist_id
+        and (
+          (p.fan_user_id is not null and p.fan_user_id = auth.uid())
+          or (p.fan_phone is not null and p.fan_email is not null)
+        )
+    )
+  );
+
+create policy "fan_playlist_tracks owner delete" on public.fan_playlist_tracks for delete
+  using (
+    exists (
+      select 1 from public.fan_playlists p
+      where p.id = fan_playlist_tracks.playlist_id
+        and (
+          (p.fan_user_id is not null and p.fan_user_id = auth.uid())
+          or (p.fan_phone is not null and p.fan_email is not null)
+        )
+    )
+  );
+-- Fan track ratings: thumbs up/down for tracks.
+create table if not exists public.fan_track_ratings (
+  id uuid primary key default gen_random_uuid(),
+  fan_user_id uuid references auth.users(id) on delete cascade,
+  fan_phone text,
+  fan_email text,
+  track_id uuid not null references public.drop_tracks(id) on delete cascade,
+  rating smallint not null check (rating in (-1, 1)),
+  created_at timestamptz not null default now(),
+  unique (fan_user_id, track_id),
+  unique (fan_phone, fan_email, track_id)
+);
+
+comment on table public.fan_track_ratings is
+  'Fan ratings (thumbs up/down) for tracks. Used for recommendations and "Your year in review".';
+
+create index if not exists idx_fan_track_ratings_user on public.fan_track_ratings(fan_user_id, created_at desc);
+create index if not exists idx_fan_track_ratings_track on public.fan_track_ratings(track_id);
+
+alter table public.fan_track_ratings enable row level security;
+
+create policy "fan_track_ratings owner read" on public.fan_track_ratings for select
+  using (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+create policy "fan_track_ratings owner write" on public.fan_track_ratings for insert
+  with check (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+create policy "fan_track_ratings owner update" on public.fan_track_ratings for update
+  using (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+create policy "fan_track_ratings owner delete" on public.fan_track_ratings for delete
+  using (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );-- Fan listening history: tracks plays for "Your year in review" and
+-- future recommendation features. One row per (fan, track, play).
+create table if not exists public.fan_listening_history (
+  id uuid primary key default gen_random_uuid(),
+  fan_user_id uuid references auth.users(id) on delete cascade,
+  fan_phone text,
+  fan_email text,
+  track_id uuid not null references public.drop_tracks(id) on delete cascade,
+  played_at timestamptz not null default now(),
+  duration_seconds int
+);
+
+comment on table public.fan_listening_history is
+  'Fan listening history for stats and recommendations.';
+
+create index if not exists idx_fan_listening_user on public.fan_listening_history(fan_user_id, played_at desc);
+create index if not exists idx_fan_listening_phone on public.fan_listening_history(fan_phone, fan_email, played_at desc);
+create index if not exists idx_fan_listening_track on public.fan_listening_history(track_id);
+
+alter table public.fan_listening_history enable row level security;
+
+create policy "fan_listening owner read" on public.fan_listening_history for select
+  using (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+create policy "fan_listening owner write" on public.fan_listening_history for insert
+  with check (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+-- Push notification subscriptions: one per (fan, device).
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  fan_user_id uuid references auth.users(id) on delete cascade,
+  fan_phone text,
+  fan_email text,
+  endpoint text not null,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now(),
+  unique (endpoint)
+);
+
+comment on table public.push_subscriptions is
+  'Web Push subscriptions for fans. One row per device.';
+
+create index if not exists idx_push_subscriptions_user on public.push_subscriptions(fan_user_id);
+create index if not exists idx_push_subscriptions_phone on public.push_subscriptions(fan_phone, fan_email);
+
+alter table public.push_subscriptions enable row level security;
+
+create policy "push_subscriptions owner read" on public.push_subscriptions for select
+  using (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+create policy "push_subscriptions owner write" on public.push_subscriptions for insert
+  with check (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+create policy "push_subscriptions owner delete" on public.push_subscriptions for delete
+  using (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );-- Track which drops have been push-notified to avoid duplicates.
+alter table public.drops
+  add column if not exists notified_at timestamptz;
+
+comment on column public.drops.notified_at is
+  'Timestamp when push notification was sent for this drop. Null = not yet notified.';-- Shared (collaborative) playlists: a fan creates a playlist and shares
+-- a link. Anyone with the link can view and add tracks.
+create table if not exists public.fan_shared_playlists (
+  id uuid primary key default gen_random_uuid(),
+  fan_user_id uuid references auth.users(id) on delete cascade,
+  fan_phone text,
+  fan_email text,
+  name text not null check (char_length(trim(name)) between 1 and 60),
+  share_token text not null unique default encode(gen_random_bytes(16), 'hex'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+comment on table public.fan_shared_playlists is
+  'Shareable playlists. Anyone with the share_token link can view and add tracks.';
+
+create index if not exists idx_fan_shared_playlists_token on public.fan_shared_playlists(share_token);
+create index if not exists idx_fan_shared_playlists_user on public.fan_shared_playlists(fan_user_id);
+
+alter table public.fan_shared_playlists enable row level security;
+
+create policy "shared_playlists public read" on public.fan_shared_playlists for select using (true);
+
+create policy "shared_playlists owner write" on public.fan_shared_playlists for insert
+  with check (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+create policy "shared_playlists owner delete" on public.fan_shared_playlists for delete
+  using (
+    (fan_user_id is not null and fan_user_id = auth.uid())
+    or (fan_phone is not null and fan_email is not null)
+  );
+
+-- Tracks in a shared playlist.
+create table if not exists public.fan_shared_playlist_tracks (
+  id uuid primary key default gen_random_uuid(),
+  playlist_id uuid not null references public.fan_shared_playlists(id) on delete cascade,
+  track_id uuid not null references public.drop_tracks(id) on delete cascade,
+  added_by_phone text,
+  added_by_email text,
+  position int not null default 0,
+  added_at timestamptz not null default now(),
+  unique (playlist_id, track_id)
+);
+
+create index if not exists idx_fan_shared_playlist_tracks_playlist on public.fan_shared_playlist_tracks(playlist_id, position);
+
+alter table public.fan_shared_playlist_tracks enable row level security;
+
+create policy "shared_playlist_tracks public read" on public.fan_shared_playlist_tracks for select using (true);
+
+create policy "shared_playlist_tracks public write" on public.fan_shared_playlist_tracks for insert
+  with check (true);
+
+create policy "shared_playlist_tracks owner delete" on public.fan_shared_playlist_tracks for delete
+  using (true);-- Canvas: looping video background for tracks (Spotify Canvas-style).
+alter table public.drop_tracks
+  add column if not exists canvas_video_path text;
+
+comment on column public.drop_tracks.canvas_video_path is
+  'Optional looping video (mp4, <8s) shown as the track background in the player.';

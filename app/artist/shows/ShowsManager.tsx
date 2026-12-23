@@ -400,9 +400,9 @@ export function ShowsManager({ shows, artistId }: { shows: ManagedShow[]; artist
   return (
     <div>
       <div className="mb-3">
-        <a href="/artist/scan" className="text-xs font-bold text-accent underline">
+        <Link href="/artist/scan" className="text-xs font-bold text-accent underline">
           Scan tickets at the door →
-        </a>
+        </Link>
       </div>
       {error && !adding && !editingId && <p className="mb-3 text-sm text-[#ff4d6d]">{error}</p>}
       <div className="rounded-xl border border-line">

@@ -145,7 +145,7 @@ export default async function ShowPage({
       <Nav>
         <NavLink href="/explore">← Explore</NavLink>
       </Nav>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8 sm:px-8">
+      <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 px-5 py-8 sm:px-8">
         <div className="grid gap-6 sm:grid-cols-[minmax(0,320px)_1fr] sm:items-start">
           <div className="relative overflow-hidden rounded-2xl bg-surface-2">
             <Image

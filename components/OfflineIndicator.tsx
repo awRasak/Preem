@@ -8,6 +8,7 @@ export function OfflineIndicator() {
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOffline(!navigator.onLine);
     const goOffline = () => setOffline(true);
     const goOnline = () => setOffline(false);
@@ -23,7 +24,7 @@ export function OfflineIndicator() {
 
   return (
     <div className="fixed bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#ff4d6d] px-4 py-2 text-xs font-bold text-white shadow-lg">
-      You're offline — only saved tracks will play
+      You&apos;re offline — only saved tracks will play
     </div>
   );
 }

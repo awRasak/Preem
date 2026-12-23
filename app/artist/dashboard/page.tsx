@@ -222,6 +222,10 @@ export default async function ArtistDashboardPage() {
     (sum, p) => sum + applyCommission(p.amount_kobo, settings.dropCommissionBps),
     0,
   );
+  const merchRevenueKobo = (unpaidMerch ?? []).reduce(
+    (sum, m) => sum + applyCommission(m.amount_kobo, settings.merchCommissionBps),
+    0,
+  );
   const totalSales = successPurchasesList.length;
   const buyerCount = new Set(purchases.map((p) => p.fan_phone)).size;
   const liveDropCount = (drops ?? []).filter(
@@ -272,16 +276,21 @@ export default async function ArtistDashboardPage() {
         )}
         <div className="mb-6 flex items-center justify-between">
           <h1 className="text-xl font-bold">Home</h1>
-          <Button href="/artist/drops/new" variant="primary">
-            + New release
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button href={`/artist/${artist.id ?? user.id}`} variant="outline" className="px-3 py-2 text-xs">
+              View profile
+            </Button>
+            <Button href="/artist/drops/new" variant="primary">
+              + New release
+            </Button>
+          </div>
         </div>
 
         <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatBox
             icon={<Wallet className="h-4 w-4" />}
-            value={formatNaira(revenueKobo)}
-            label={`Revenue (${((10000 - settings.dropCommissionBps) / 100).toFixed(0)}%)`}
+            value={formatNaira(revenueKobo + merchRevenueKobo)}
+            label="Total revenue"
           />
           <StatBox icon={<Users className="h-4 w-4" />} value={String(buyerCount)} label="Buyers" />
           <StatBox icon={<Radio className="h-4 w-4" />} value={String(liveDropCount)} label="Live releases" />
@@ -358,6 +367,46 @@ export default async function ArtistDashboardPage() {
             </div>
           </div>
         )}
+
+        {/* Recent activity feed */}
+        <div className="mb-8">
+          <h2 className="mb-4 text-lg font-bold">Recent activity</h2>
+          <div className="divide-y divide-line rounded-xl border border-line">
+            {(gifts ?? []).slice(0, 5).map((gift) => (
+              <div key={gift.id} className="flex items-center gap-3 p-3">
+                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
+                  <span className="text-xs">🎁</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium">
+                    {gift.fan_name} sent a gift
+                  </div>
+                  <div className="text-xs text-muted">
+                    {formatNaira(applyCommission(gift.amount_kobo, settings.giftCommissionBps))} · {new Date(gift.created_at).toLocaleDateString()}
+                  </div>
+                </div>
+              </div>
+            ))}
+            {successPurchasesList.slice(0, 5).map((p, i) => (
+              <div key={`purchase-${i}`} className="flex items-center gap-3 p-3">
+                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#34d399]/10 text-[#34d399]">
+                  <span className="text-xs">🎵</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium">
+                    New sale
+                  </div>
+                  <div className="text-xs text-muted">
+                    {formatNaira(applyCommission(p.amount_kobo, settings.dropCommissionBps))} · {new Date(p.created_at).toLocaleDateString()}
+                  </div>
+                </div>
+              </div>
+            ))}
+            {(gifts ?? []).length === 0 && successPurchasesList.length === 0 && (
+              <p className="p-4 text-sm text-muted">No recent activity yet.</p>
+            )}
+          </div>
+        </div>
 
         {(gifts ?? []).length > 0 && (
           <div className="mb-8">

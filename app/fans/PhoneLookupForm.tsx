@@ -9,10 +9,17 @@ import { Spinner } from "@/components/Loader";
 
 export function PhoneLookupForm() {
   const router = useRouter();
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return localStorage.getItem("preem_lookup_phone") ?? "";
+  });
+  const [email, setEmail] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return localStorage.getItem("preem_lookup_email") ?? "";
+  });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [remember, setRemember] = useState(true);
 
   async function handlePhoneSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -27,8 +34,18 @@ export function PhoneLookupForm() {
 
     setLoading(false);
     if (!res.ok) {
-      setError("No purchases found for that phone number and email.");
+      setError(
+        "No purchases found for that phone number and email. " +
+          "Make sure you&apos;re using the same details you checked out with.",
+      );
       return;
+    }
+    if (remember) {
+      localStorage.setItem("preem_lookup_phone", phone);
+      localStorage.setItem("preem_lookup_email", email);
+    } else {
+      localStorage.removeItem("preem_lookup_phone");
+      localStorage.removeItem("preem_lookup_email");
     }
     router.refresh();
   }
@@ -59,6 +76,15 @@ export function PhoneLookupForm() {
           />
         </Field>
         {error && <p className="mb-4 text-sm text-[#ff4d6d]">{error}</p>}
+        <label className="mb-4 flex items-center gap-2 text-xs text-muted">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+            className="rounded border-line"
+          />
+          Remember my details on this device
+        </label>
         <Button type="submit" variant="primary" className="w-full" disabled={loading}>
           {loading ? (
             <span className="inline-flex items-center gap-2">

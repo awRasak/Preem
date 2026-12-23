@@ -85,9 +85,10 @@ export default async function FanSearchPage({
     <>
       <Nav role="fan">
         <NavLink href="/fans">My Music</NavLink>
+        <NavLink href="/fans/browse">Browse</NavLink>
         {fan && <SignOutButton redirectTo="/fans" />}
       </Nav>
-      <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8">
+      <main id="main-content" className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8">
         <h1 className="mb-6 text-2xl font-bold">Search</h1>
         <form action="/fans/search" method="get" className="mb-8">
           <input

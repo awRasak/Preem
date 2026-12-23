@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePlayer, type PlayerTrack } from "@/lib/player-context";
 import { trackRecentlyPlayed } from "@/components/RecentlyPlayed";
+import { FavoriteButton } from "@/components/FavoriteButton";
+import { DownloadIcon } from "@/components/Icons";
 import { artworkFallback } from "@/lib/placeholder";
 import { PauseIcon, PlayIcon } from "@/components/Icons";
 import { Spinner } from "@/components/Loader";
@@ -41,6 +43,7 @@ export function PlayerRow({
   const isCurrent = track?.trackId === trackId && !track?.preview;
   const isFailed = isCurrent && error;
   const [showModal, setShowModal] = useState(false);
+  const [showLyrics, setShowLyrics] = useState(false);
 
   function handlePlayToggle(e: React.MouseEvent) {
     e.stopPropagation();
@@ -83,6 +86,45 @@ export function PlayerRow({
             {purchaseNote && ` · ${purchaseNote}`}
           </div>
         </div>
+        <FavoriteButton trackId={trackId} />
+        {lyrics && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowLyrics((v) => !v);
+            }}
+            aria-label={showLyrics ? "Hide lyrics" : "Show lyrics"}
+            title={showLyrics ? "Hide lyrics" : "Show lyrics"}
+            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-line text-xs text-muted transition-colors hover:border-line-strong hover:text-paper"
+          >
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M4 6h16M4 12h16M4 18h10" />
+            </svg>
+          </button>
+        )}
+        <button
+          onClick={async (e) => {
+            e.stopPropagation();
+            try {
+              const res = await fetch(`/api/fans/tracks/${trackId}/download`);
+              if (!res.ok) return;
+              const { url } = await res.json();
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = "";
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+            } catch {
+              // ignore
+            }
+          }}
+          aria-label="Download"
+          title="Download"
+          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-line text-xs text-muted transition-colors hover:border-line-strong hover:text-paper"
+        >
+          <DownloadIcon className="h-3.5 w-3.5" />
+        </button>
         <button
           onClick={handlePlayToggle}
           disabled={isCurrent && loading}
@@ -106,6 +148,12 @@ export function PlayerRow({
           )}
         </button>
       </div>
+
+      {showLyrics && lyrics && (
+        <div className="mt-2 mb-2 rounded-lg border border-line bg-surface-2 p-3 text-xs text-paper/80 whitespace-pre-line max-h-48 overflow-y-auto">
+          {lyrics}
+        </div>
+      )}
 
       {showModal && (
         <TrackDetailModal

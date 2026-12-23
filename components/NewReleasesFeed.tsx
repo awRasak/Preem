@@ -59,6 +59,7 @@ export async function NewReleasesFeed({
   }
 
   // Recent published drops (last 14 days).
+  // eslint-disable-next-line react-hooks/purity
   const twoWeeksAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
   const { data: recentDrops } = await admin
     .from("drops")

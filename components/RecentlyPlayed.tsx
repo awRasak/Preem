@@ -38,8 +38,10 @@ export function useRecentlyPlayed(): RecentTrack[] {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setItems(raw ? JSON.parse(raw) : []);
     } catch {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setItems([]);
     }
   }, []);
@@ -50,6 +52,7 @@ export function RecentlyPlayed() {
   const items = useRecentlyPlayed();
   const { play } = usePlayer();
 
+  // Show nothing while loading (items start empty).
   if (items.length === 0) return null;
 
   return (

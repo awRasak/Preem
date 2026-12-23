@@ -70,6 +70,7 @@ export type DropTrack = {
   collaborators: string | null;
   lyrics: string | null;
   lyrics_lrc: string | null;
+  canvas_video_path: string | null;
   slug: string | null;
   created_at: string;
 };

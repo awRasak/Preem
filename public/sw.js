@@ -73,6 +73,44 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Push notification handler.
+  self.addEventListener("push", (event) => {
+    if (!event.data) return;
+    let payload;
+    try {
+      payload = event.data.json();
+    } catch {
+      payload = { title: "Preem", body: event.data.text() };
+    }
+    const title = payload.title ?? "Preem";
+    const options = {
+      body: payload.body ?? "",
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      data: { url: payload.url ?? "/" },
+      tag: payload.tag ?? "preem-notification",
+      renotify: true,
+    };
+    event.waitUntil(self.registration.showNotification(title, options));
+  });
+
+  self.addEventListener("notificationclick", (event) => {
+    event.notification.close();
+    const url = event.notification.data?.url ?? "/";
+    event.waitUntil(
+      clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+        for (const client of clientList) {
+          if (client.url === url && "focus" in client) {
+            return client.focus();
+          }
+        }
+        if (clients.openWindow) {
+          return clients.openWindow(url);
+        }
+      }),
+    );
+  });
+
   // Deliberately narrow: only the exact static assets above are ever served
   // from cache. Pages, API routes, Supabase storage (non-audio), and Paystack
   // all go straight to the network.

@@ -17,6 +17,7 @@ export type PlayerTrack = {
   artistName: string;
   artistId: string;
   artworkUrl: string | null;
+  canvasVideoUrl?: string | null;
   // Shown on the player's Lyrics tab. Lyrics are public on drop pages, so
   // carrying them here leaks nothing that isn't already visible.
   lyrics?: string | null;
@@ -56,10 +57,16 @@ type PlayerContextValue = {
   seek: (time: number) => void;
   volume: number;
   setVolume: (volume: number) => void;
+  playbackRate: number;
+  setPlaybackRate: (rate: number) => void;
+  audioRef: React.RefObject<HTMLAudioElement | null>;
   next: () => void;
   previous: () => void;
   // Dismisses the player entirely: stops audio and clears track + queue.
   close: () => void;
+  // Queue editing.
+  removeFromQueue: (trackId: string) => void;
+  clearQueue: () => void;
   hasNext: boolean;
   hasPrevious: boolean;
   repeatMode: RepeatMode;
@@ -94,6 +101,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const stored = Number(raw);
     return Number.isFinite(stored) && stored >= 0 && stored <= 1 ? stored : 1;
   });
+  const [playbackRate, setPlaybackRateState] = useState(1);
   // The mount-once effect below reads this instead of `volume` directly --
   // it constructs the Audio element exactly once, so it must not depend on
   // (and re-run for) every volume change.
@@ -202,6 +210,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setError(false);
     setLoading(true);
     setTrack(nextTrack);
+
+    // Track play for listening history (fire-and-forget).
+    if (nextTrack.trackId && !nextTrack.preview) {
+      fetch("/api/fans/listening", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ trackId: nextTrack.trackId }),
+      }).catch(() => {});
+    }
     const key = cacheKeyFor(nextTrack);
     // A blocked programmatic start is silence, not failure -- but only when
     // the caller explicitly asked for silent autoplay. Everything else
@@ -629,6 +646,13 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const setPlaybackRate = useCallback((rate: number) => {
+    const clamped = Math.min(2, Math.max(0.5, rate));
+    const audio = audioRef.current;
+    if (audio) audio.playbackRate = clamped;
+    setPlaybackRateState(clamped);
+  }, []);
+
   const next = useCallback(() => {
     step(1);
   }, [step]);
@@ -655,6 +679,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setLoading(false);
     setPlaying(false);
   }, [cancelCrossfade]);
+
+  const removeFromQueue = useCallback((trackId: string) => {
+    setQueue((q) => q.filter((t) => t.trackId !== trackId));
+  }, []);
+
+  const clearQueue = useCallback(() => {
+    setQueue([]);
+  }, []);
 
   const cycleRepeat = useCallback(() => {
     setRepeatMode((m) => (m === "off" ? "all" : m === "all" ? "one" : "off"));
@@ -685,9 +717,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
          seek,
          volume,
          setVolume,
+         playbackRate,
+         setPlaybackRate,
+         audioRef,
          next,
          previous,
          close,
+         removeFromQueue,
+         clearQueue,
         hasNext,
         hasPrevious,
         repeatMode,

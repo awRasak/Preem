@@ -13,6 +13,10 @@ import { SectionTabs } from "@/components/SectionTabs";
 import { PlayerRow } from "./PlayerRow";
 import { RecentlyPlayed } from "@/components/RecentlyPlayed";
 import { NewReleasesFeed } from "@/components/NewReleasesFeed";
+import { FavoritesSection } from "@/components/FavoritesSection";
+import { MadeForYou } from "@/components/MadeForYou";
+import { FeatureErrorBoundary } from "@/components/FeatureErrorBoundary";
+import { PushNotificationToggle } from "@/components/PushNotificationToggle";
 import { formatNaira, formatShowDate } from "@/lib/format";
 import type { PlayerTrack } from "@/lib/player-context";
 import type { Drop } from "@/lib/types";
@@ -115,10 +119,13 @@ export default async function MyDropsPage({
   return (
     <>
       <Nav role="fan">
+        <PushNotificationToggle />
+        <NavLink href="/fans/browse">Browse</NavLink>
         <NavLink href="/fans/search">Search</NavLink>
+        <NavLink href="/fans/wrapped">Wrapped</NavLink>
         {(fan || phoneSession) && <SignOutButton redirectTo="/fans" />}
       </Nav>
-      <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8">
+      <main id="main-content" className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8">
         <NewDropNotifications items={notifications} />
 
         {fan || phoneSession ? (
@@ -131,15 +138,26 @@ export default async function MyDropsPage({
             />
             {view === "music" && (
               <>
-                <NewReleasesFeed
-                  identity={
-                    fan
-                      ? { kind: "user", userId: fan.id, email: fan.email ?? null }
-                      : phoneSession
-                        ? { kind: "phone", session: phoneSession }
-                        : null
-                  }
-                />
+                <FeatureErrorBoundary>
+                  <NewReleasesFeed
+                    identity={
+                      fan
+                        ? { kind: "user", userId: fan.id, email: fan.email ?? null }
+                        : phoneSession
+                          ? { kind: "phone", session: phoneSession }
+                          : null
+                    }
+                  />
+                </FeatureErrorBoundary>
+                <FeatureErrorBoundary>
+                  <MadeForYou />
+                </FeatureErrorBoundary>
+                <FeatureErrorBoundary>
+                  <FavoritesSection />
+                </FeatureErrorBoundary>
+                <FeatureErrorBoundary>
+                  <RecentlyPlayed />
+                </FeatureErrorBoundary>
                 {fan ? (
                   <MyDropsLibrary
                     userId={fan.id}
@@ -237,6 +255,7 @@ type TrackInfo = {
   title: string;
   lyrics: string | null;
   lyrics_lrc: string | null;
+  canvas_video_path: string | null;
 };
 
 async function MyDropsLibrary({
@@ -353,7 +372,7 @@ async function MyDropsLibrary({
     trackQueries.push(
       admin
         .from("drop_tracks")
-        .select("id, drop_id, track_number, title, lyrics, lyrics_lrc")
+        .select("id, drop_id, track_number, title, lyrics, lyrics_lrc, canvas_video_path")
         .in("drop_id", bundleDropIds),
     );
   }
@@ -361,7 +380,7 @@ async function MyDropsLibrary({
     trackQueries.push(
       admin
         .from("drop_tracks")
-        .select("id, drop_id, track_number, title, lyrics, lyrics_lrc")
+        .select("id, drop_id, track_number, title, lyrics, lyrics_lrc, canvas_video_path")
         .in("id", specificTrackIds),
     );
   }
@@ -416,6 +435,7 @@ async function MyDropsLibrary({
           artistName,
           artistId,
           artworkUrl: drop.artwork_path,
+          canvasVideoUrl: track?.canvas_video_path ?? null,
           lyrics: track?.lyrics ?? null,
           lyricsLrc: track?.lyrics_lrc ?? null,
           collectionTitle: drop.title,
@@ -428,6 +448,7 @@ async function MyDropsLibrary({
       artistName,
       artistId,
       artworkUrl: drop.artwork_path,
+      canvasVideoUrl: track.canvas_video_path ?? null,
       lyrics: track.lyrics,
       lyricsLrc: track.lyrics_lrc,
       collectionTitle: drop.title,
@@ -444,6 +465,7 @@ async function MyDropsLibrary({
         artistName,
         artistId,
         artworkUrl: drop.artwork_path,
+        canvasVideoUrl: track?.canvas_video_path ?? null,
         lyrics: track?.lyrics ?? null,
         lyricsLrc: track?.lyrics_lrc ?? null,
         sharePath: trackPath(artistName, drop.title, track?.title),
@@ -491,7 +513,6 @@ async function MyDropsLibrary({
         </section>
       )}
 
-      <RecentlyPlayed />
       <section>
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-lg font-bold">Your library</h2>
@@ -607,12 +628,13 @@ async function MerchOrdersSection({
         ? { kind: "user" as const, userId: userId!, email: userEmail ?? null }
         : null;
   if (merchIdentity) {
-    rows = rows.filter((o: any) =>
-      purchaseMatchesIdentity(
-        { fan_user_id: o.fan_user_id ?? null, fan_email: o.fan_email ?? null, fan_phone: o.fan_phone ?? null },
+    rows = rows.filter((o) => {
+      const r = o as { fan_user_id?: string | null; fan_email?: string | null; fan_phone?: string | null };
+      return purchaseMatchesIdentity(
+        { fan_user_id: r.fan_user_id ?? null, fan_email: r.fan_email ?? null, fan_phone: r.fan_phone ?? null },
         merchIdentity,
-      ),
-    );
+      );
+    });
   }
   const orders = rows as unknown as {
     id: string;
@@ -707,12 +729,13 @@ async function ShowTicketsSection({
         ? { kind: "user" as const, userId: userId!, email: userEmail ?? null }
         : null;
   if (ticketIdentity) {
-    rows = rows.filter((o: any) =>
-      purchaseMatchesIdentity(
-        { fan_user_id: o.fan_user_id ?? null, fan_email: o.fan_email ?? null, fan_phone: o.fan_phone ?? null },
+    rows = rows.filter((o) => {
+      const r = o as { fan_user_id?: string | null; fan_email?: string | null; fan_phone?: string | null };
+      return purchaseMatchesIdentity(
+        { fan_user_id: r.fan_user_id ?? null, fan_email: r.fan_email ?? null, fan_phone: r.fan_phone ?? null },
         ticketIdentity,
-      ),
-    );
+      );
+    });
   }
   const tickets = rows as unknown as {
     id: string;

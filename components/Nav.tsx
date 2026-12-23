@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Menu, X } from "lucide-react";
+import { SearchAutocomplete } from "@/components/SearchAutocomplete";
 import { Children, useEffect, useRef, useState, type ReactNode } from "react";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 
@@ -87,14 +88,9 @@ export function Nav({
         {children && singleChild && (
           <div className="flex items-center gap-4">
             {searchable && (
-              <form action="/fans/search" method="get" className="hidden items-center lg:flex">
-                <input
-                  type="search"
-                  name="q"
-                  placeholder="Search artists or songs…"
-                  className="w-48 rounded-full border border-input-border bg-transparent px-3.5 py-1.5 text-[13px] text-muted placeholder:text-muted transition-all duration-150 ease-out motion-safe:[@media(hover:hover)]:hover:scale-[1.04] hover:border-line-strong hover:bg-surface-2 hover:text-paper focus:border-accent focus:bg-surface-2 focus:text-paper xl:w-64"
-                />
-              </form>
+              <div className="hidden items-center lg:flex">
+                <SearchAutocomplete className="w-48 xl:w-64" />
+              </div>
             )}
             {children}
           </div>
@@ -104,14 +100,9 @@ export function Nav({
           <>
             <div className="hidden items-center gap-4 lg:flex">
               {searchable && (
-                <form action="/fans/search" method="get" className="flex items-center">
-                  <input
-                    type="search"
-                    name="q"
-                    placeholder="Search artists or songs…"
-                    className="w-48 rounded-full border border-input-border bg-transparent px-3.5 py-1.5 text-[13px] text-muted placeholder:text-muted transition-all duration-150 ease-out motion-safe:[@media(hover:hover)]:hover:scale-[1.04] hover:border-line-strong hover:bg-surface-2 hover:text-paper focus:border-accent focus:bg-surface-2 focus:text-paper xl:w-64"
-                  />
-                </form>
+                <div className="flex items-center">
+                  <SearchAutocomplete className="w-48 xl:w-64" />
+                </div>
               )}
               {children}
             </div>
@@ -128,34 +119,15 @@ export function Nav({
         )}
 
         {!children && searchable && (
-          <form action="/fans/search" method="get" className="hidden items-center lg:flex">
-            <input
-              type="search"
-              name="q"
-              placeholder="Search artists or songs…"
-              className="w-48 rounded-full border border-input-border bg-transparent px-3.5 py-1.5 text-[13px] text-muted placeholder:text-muted transition-all duration-150 ease-out motion-safe:[@media(hover:hover)]:hover:scale-[1.04] hover:border-line-strong hover:bg-surface-2 hover:text-paper focus:border-accent focus:bg-surface-2 focus:text-paper xl:w-64"
-            />
-          </form>
+          <div className="hidden items-center lg:flex">
+            <SearchAutocomplete className="w-48 xl:w-64" />
+          </div>
         )}
       </nav>
 
       {searchable && (
         <div className="border-b border-line bg-surface/95 px-5 py-2 backdrop-blur lg:hidden">
-          <form action="/fans/search" method="get" className="flex items-center gap-2">
-            <input
-              type="search"
-              name="q"
-              placeholder="Search artists or songs…"
-              className="flex-1 rounded-lg border border-input-border bg-surface-2 px-3.5 py-2 text-sm text-paper placeholder:text-muted focus:border-accent"
-            />
-            <button
-              type="submit"
-              aria-label="Search"
-              className="rounded-lg border border-line-strong px-3 py-2 text-xs font-bold text-muted hover:text-paper"
-            >
-              Go
-            </button>
-          </form>
+          <SearchAutocomplete placeholder="Search artists or songs…" className="w-full" />
         </div>
       )}
 
@@ -189,14 +161,9 @@ export function Nav({
               <X className="h-4 w-4" />
             </button>
             {searchable && (
-              <form action="/fans/search" method="get" className="mt-2">
-                <input
-                  type="search"
-                  name="q"
-                  placeholder="Search artists or songs…"
-                  className="w-full rounded-lg border border-input-border bg-surface-2 px-3.5 py-2.5 text-base text-paper placeholder:text-muted focus:border-accent"
-                />
-              </form>
+              <div className="mt-2">
+                <SearchAutocomplete placeholder="Search artists or songs…" className="w-full" />
+              </div>
             )}
             {children}
           </div>

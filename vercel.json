@@ -27,6 +27,10 @@
     {
       "path": "/api/cron/retry-credits",
       "schedule": "45 8 * * *"
+    },
+    {
+      "path": "/api/cron/notify-new-drops",
+      "schedule": "0 9 * * *"
     }
   ]
 }

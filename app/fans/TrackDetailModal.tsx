@@ -10,6 +10,7 @@ import { activeLrcLine, parseLrc } from "@/lib/lrc";
 import { DownloadIcon, PauseIcon, PlayIcon } from "@/components/Icons";
 import { Spinner } from "@/components/Loader";
 import { ShareDropButton } from "@/app/artist/drops/[id]/ShareDropButton";
+import { FavoriteButton } from "@/components/FavoriteButton";
 
 export function TrackDetailModal({
   trackId,
@@ -46,6 +47,8 @@ export function TrackDetailModal({
   const [downloading, setDownloading] = useState(false);
   const [savingOffline, setSavingOffline] = useState(false);
   const [savedOffline, setSavedOffline] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [startingRadio, setStartingRadio] = useState(false);
   const lrcLines = useMemo(() => (lyricsLrc ? parseLrc(lyricsLrc) : []), [lyricsLrc]);
   // currentTime only describes this track while it's the one actually
   // loaded/playing; otherwise nothing should be highlighted as active.
@@ -58,6 +61,13 @@ export function TrackDetailModal({
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
+
+  useEffect(() => {
+    fetch(`/api/fans/ratings?trackId=${trackId}`)
+      .then((r) => r.json())
+      .then((body) => setRating(body.rating ?? 0))
+      .catch(() => {});
+  }, [trackId]);
 
   function handlePlayToggle() {
     // A failed load leaves a dead src on the audio element -- retrying via
@@ -83,6 +93,56 @@ export function TrackDetailModal({
       }
     } finally {
       setSavingOffline(false);
+    }
+  }
+
+  async function handleRate(newRating: number) {
+    const prev = rating;
+    setRating(newRating === rating ? 0 : newRating);
+    try {
+      const res = await fetch("/api/fans/ratings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ trackId, rating: newRating === rating ? 0 : newRating }),
+      });
+      if (!res.ok) setRating(prev);
+    } catch {
+      setRating(prev);
+    }
+  }
+
+  async function handleStartRadio() {
+    setStartingRadio(true);
+    try {
+      const res = await fetch(`/api/fans/radio?trackId=${trackId}`);
+      if (!res.ok) return;
+      const { tracks } = await res.json();
+      if (!tracks || tracks.length === 0) return;
+      play(
+        {
+          trackId: tracks[0].trackId,
+          title: tracks[0].title,
+          artistName: tracks[0].artistName,
+          artistId: tracks[0].artistId,
+          artworkUrl: tracks[0].artworkUrl,
+          lyrics: tracks[0].lyrics,
+          lyricsLrc: tracks[0].lyricsLrc,
+          collectionTitle: `Radio: ${title}`,
+        },
+        tracks.map((t: { trackId: string; title: string; artistName: string; artistId: string; artworkUrl: string | null; lyrics: string | null; lyricsLrc: string | null }) => ({
+          trackId: t.trackId,
+          title: t.title,
+          artistName: t.artistName,
+          artistId: t.artistId,
+          artworkUrl: t.artworkUrl,
+          lyrics: t.lyrics,
+          lyricsLrc: t.lyricsLrc,
+          collectionTitle: `Radio: ${title}`,
+        })),
+      );
+      onClose();
+    } finally {
+      setStartingRadio(false);
     }
   }
 
@@ -171,6 +231,33 @@ export function TrackDetailModal({
             )}
           </button>
           <ShareDropButton dropId={dropId} path={sharePath} title={title} />
+          <FavoriteButton trackId={trackId} size="md" />
+          <button
+            onClick={() => handleRate(1)}
+            className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border-[1.5px] text-sm transition-colors ${
+              rating === 1 ? "border-[#34d399] text-[#34d399]" : "border-paper text-muted hover:text-paper"
+            }`}
+            aria-label="Thumbs up"
+          >
+            👍
+          </button>
+          <button
+            onClick={() => handleRate(-1)}
+            className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border-[1.5px] text-sm transition-colors ${
+              rating === -1 ? "border-[#ff4d6d] text-[#ff4d6d]" : "border-paper text-muted hover:text-paper"
+            }`}
+            aria-label="Thumbs down"
+          >
+            👎
+          </button>
+          <button
+            onClick={handleStartRadio}
+            disabled={startingRadio}
+            className="flex h-11 flex-shrink-0 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-paper px-3 text-xs font-bold text-muted transition-colors hover:text-paper disabled:opacity-50"
+            aria-label="Start radio"
+          >
+            {startingRadio ? <Spinner size="xs" /> : "Radio"}
+          </button>
           <button
             onClick={handleDownload}
             disabled={downloading}
