@@ -166,9 +166,9 @@ export function PlayerBar() {
               onClick={previous}
               disabled={!hasPrevious || loading}
               aria-label="Previous track"
-              className="hidden h-8 w-8 items-center justify-center rounded-full text-muted hover:text-paper disabled:opacity-30 disabled:hover:text-muted sm:flex"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-muted hover:text-paper disabled:opacity-30 disabled:hover:text-muted sm:h-8 sm:w-8"
             >
-              <PreviousTrackIcon className="h-4 w-4" />
+              <PreviousTrackIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
             <button
               onClick={toggle}
@@ -187,9 +187,9 @@ export function PlayerBar() {
               onClick={next}
               disabled={!hasNext || loading}
               aria-label="Next track"
-              className="hidden h-8 w-8 items-center justify-center rounded-full text-muted hover:text-paper disabled:opacity-30 disabled:hover:text-muted sm:flex"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-muted hover:text-paper disabled:opacity-30 disabled:hover:text-muted sm:h-8 sm:w-8"
             >
-              <NextTrackIcon className="h-4 w-4" />
+              <NextTrackIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
           </div>
 
@@ -209,6 +209,21 @@ export function PlayerBar() {
             {formatTime(displayDuration)}
           </span>
 
+          <button
+            onClick={() => setScreen("queue")}
+            aria-label="Open queue"
+            aria-pressed={screen === "queue"}
+            className={`relative flex h-7 w-7 items-center justify-center rounded-full hover:text-paper sm:h-8 sm:w-8 ${
+              screen === "queue" ? "text-accent" : "text-muted"
+            }`}
+          >
+            <ListMusic className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            {queue.length > 1 && (
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-accent px-0.5 text-[8px] font-bold leading-none text-[#1a0d05]">
+                {queue.length}
+              </span>
+            )}
+          </button>
           <div className="hidden flex-shrink-0 items-center gap-1 sm:flex">
             <button
               onClick={toggleShuffle}
@@ -232,21 +247,6 @@ export function PlayerBar() {
               {repeatMode === "one" && (
                 <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-accent text-[8px] font-bold text-[#1a0d05]">
                   1
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setScreen("queue")}
-              aria-label="Open queue"
-              aria-pressed={screen === "queue"}
-              className={`relative flex h-8 w-8 items-center justify-center rounded-full hover:text-paper ${
-                screen === "queue" ? "text-accent" : "text-muted"
-              }`}
-            >
-              <ListMusic className="h-4 w-4" />
-              {queue.length > 1 && (
-                <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-accent px-0.5 text-[8px] font-bold leading-none text-[#1a0d05]">
-                  {queue.length}
                 </span>
               )}
             </button>
@@ -285,7 +285,7 @@ export function PlayerBar() {
         )}
       </div>
 
-      {screen === "now" && <NowPlayingScreen onClose={() => setScreen("none")} />}
+      {screen === "now" && <NowPlayingScreen onClose={() => setScreen("none")} onOpenQueue={() => setScreen("queue")} />}
       {screen === "queue" && <QueueScreen onClose={() => setScreen("none")} />}
     </>
   );
@@ -447,10 +447,11 @@ function SeekRow() {
   );
 }
 
-function NowPlayingScreen({ onClose }: { onClose: () => void }) {
-  const { track, toggle, playbackRate, setPlaybackRate } = usePlayer();
+function NowPlayingScreen({ onClose, onOpenQueue }: { onClose: () => void; onOpenQueue: () => void }) {
+  const { track, toggle, playbackRate, setPlaybackRate, queue } = usePlayer();
   const [tab, setTab] = useState<"playing" | "lyrics">("playing");
   const [sleepMinutes, setSleepMinutes] = useState<number | null>(null);
+  const [showExtras, setShowExtras] = useState(false);
   const sleepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dialogRef = useDialogA11y({ open: true, onClose });
 
@@ -541,43 +542,65 @@ function NowPlayingScreen({ onClose }: { onClose: () => void }) {
         <div className="mt-8 space-y-4">
           <SeekRow />
           <TransportControls />
-          <div className="flex items-center justify-center gap-2">
-            <span className="text-[11px] text-muted">Speed:</span>
-            {[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => (
-              <button
-                key={r}
-                onClick={() => setPlaybackRate(r)}
-                className={`rounded-full px-2 py-1 text-[11px] font-bold transition-colors ${
-                  playbackRate === r ? "bg-accent text-[#1a0d05]" : "text-muted hover:text-paper"
-                }`}
-              >
-                {r}x
-              </button>
-            ))}
-          </div>
-          <Equalizer />
-          <div className="flex items-center justify-center gap-2">
-            <span className="text-[11px] text-muted">Sleep timer:</span>
-            {[15, 30, 45, 60].map((m) => (
-              <button
-                key={m}
-                onClick={() => setSleepMinutes(sleepMinutes === m ? null : m)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                  sleepMinutes === m ? "bg-accent text-[#1a0d05]" : "text-muted hover:text-paper"
-                }`}
-              >
-                {m}m
-              </button>
-            ))}
-            {sleepMinutes && (
-              <button
-                onClick={() => setSleepMinutes(null)}
-                className="rounded-full px-2.5 py-1 text-[11px] font-bold text-muted hover:text-paper"
-              >
-                Off
-              </button>
-            )}
-          </div>
+          <button
+            onClick={onOpenQueue}
+            className="mx-auto flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11px] font-bold text-muted transition-colors hover:text-paper"
+          >
+            <ListMusic className="h-3.5 w-3.5" />
+            View queue ({queue.length} track{queue.length === 1 ? "" : "s"})
+          </button>
+          <button
+            onClick={() => setShowExtras((v) => !v)}
+            className="mx-auto flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11px] font-bold text-muted transition-colors hover:text-paper"
+          >
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="1" />
+              <circle cx="19" cy="12" r="1" />
+              <circle cx="5" cy="12" r="1" />
+            </svg>
+            {showExtras ? "Hide options" : "More options"}
+          </button>
+          {showExtras && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-center gap-2">
+                <span className="text-[11px] text-muted">Speed:</span>
+                {[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => (
+                  <button
+                    key={r}
+                    onClick={() => setPlaybackRate(r)}
+                    className={`rounded-full px-2 py-1 text-[11px] font-bold transition-colors ${
+                      playbackRate === r ? "bg-accent text-[#1a0d05]" : "text-muted hover:text-paper"
+                    }`}
+                  >
+                    {r}x
+                  </button>
+                ))}
+              </div>
+              <Equalizer />
+              <div className="flex items-center justify-center gap-2">
+                <span className="text-[11px] text-muted">Sleep timer:</span>
+                {[15, 30, 45, 60].map((m) => (
+                  <button
+                    key={m}
+                    onClick={() => setSleepMinutes(sleepMinutes === m ? null : m)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                      sleepMinutes === m ? "bg-accent text-[#1a0d05]" : "text-muted hover:text-paper"
+                    }`}
+                  >
+                    {m}m
+                  </button>
+                ))}
+                {sleepMinutes && (
+                  <button
+                    onClick={() => setSleepMinutes(null)}
+                    className="rounded-full px-2.5 py-1 text-[11px] font-bold text-muted hover:text-paper"
+                  >
+                    Off
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
