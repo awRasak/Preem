@@ -105,9 +105,10 @@ export default async function ExplorePage() {
   return (
     <>
       <Nav>
+        <NavLink href="/fans/signup">Sign up</NavLink>
         <NavLink href="/artist/signup">For artists</NavLink>
-        <Button href="/artist/login" variant="outline">
-          Sign in
+        <Button href="/fans/login" variant="outline">
+          Log in
         </Button>
       </Nav>
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
 import { Spinner } from "@/components/Loader";
@@ -36,6 +36,10 @@ export function AudioChangeRequestRow({
   const router = useRouter();
   const [loading, setLoading] = useState<"approved" | "rejected" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [playingPreview, setPlayingPreview] = useState(false);
+  const [playingLive, setPlayingLive] = useState(false);
+  const previewRef = useRef<HTMLAudioElement | null>(null);
+  const liveRef = useRef<HTMLAudioElement | null>(null);
 
   async function review(status: "approved" | "rejected") {
     if (!window.confirm(`${status === "approved" ? "Approve" : "Reject"} this audio change?`)) return;
@@ -81,7 +85,32 @@ export function AudioChangeRequestRow({
             Replacement
           </p>
           {previewUrl ? (
-            <audio controls preload="none" src={previewUrl} className="w-full" />
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  const audio = previewRef.current;
+                  if (!audio) return;
+                  if (playingPreview) {
+                    audio.pause();
+                  } else {
+                    audio.play().catch(() => setPlayingPreview(false));
+                  }
+                }}
+                className="mb-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-line-strong text-muted hover:text-paper"
+              >
+                {playingPreview ? "⏸" : "▶"}
+              </button>
+              <audio
+                ref={previewRef}
+                src={previewUrl}
+                preload="none"
+                className="hidden"
+                onPlaying={() => setPlayingPreview(true)}
+                onPause={() => setPlayingPreview(false)}
+                onEnded={() => setPlayingPreview(false)}
+              />
+            </>
           ) : (
             <p className="text-xs text-muted">Replacement audio unavailable.</p>
           )}
@@ -91,7 +120,32 @@ export function AudioChangeRequestRow({
             Current live version
           </p>
           {liveUrl ? (
-            <audio controls preload="none" src={liveUrl} className="w-full" />
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  const audio = liveRef.current;
+                  if (!audio) return;
+                  if (playingLive) {
+                    audio.pause();
+                  } else {
+                    audio.play().catch(() => setPlayingLive(false));
+                  }
+                }}
+                className="mb-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-line-strong text-muted hover:text-paper"
+              >
+                {playingLive ? "⏸" : "▶"}
+              </button>
+              <audio
+                ref={liveRef}
+                src={liveUrl}
+                preload="none"
+                className="hidden"
+                onPlaying={() => setPlayingLive(true)}
+                onPause={() => setPlayingLive(false)}
+                onEnded={() => setPlayingLive(false)}
+              />
+            </>
           ) : (
             <p className="text-xs text-muted">Live audio unavailable.</p>
           )}

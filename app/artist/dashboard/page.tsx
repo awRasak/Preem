@@ -289,7 +289,7 @@ export default async function ArtistDashboardPage() {
         <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatBox
             icon={<Wallet className="h-4 w-4" />}
-            value={formatNaira(revenueKobo + merchRevenueKobo)}
+            value={formatNaira(revenueKobo + merchRevenueKobo + royaltyLifetimeKobo)}
             label="Total revenue"
           />
           <StatBox icon={<Users className="h-4 w-4" />} value={String(buyerCount)} label="Buyers" />
@@ -300,6 +300,29 @@ export default async function ArtistDashboardPage() {
             label="Sales"
             href="/artist/analytics"
           />
+        </div>
+
+        {/* Revenue breakdown */}
+        <div className="mb-8 rounded-xl border border-line bg-surface p-4">
+          <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-muted">Revenue breakdown</h3>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted">Drop sales</span>
+              <span className="font-mono font-bold">{formatNaira(revenueKobo)}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted">Merch</span>
+              <span className="font-mono font-bold">{formatNaira(merchRevenueKobo)}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted">Streaming royalties</span>
+              <span className="font-mono font-bold">{formatNaira(royaltyLifetimeKobo)}</span>
+            </div>
+            <div className="border-t border-line pt-2 flex items-center justify-between text-sm font-bold">
+              <span>Total</span>
+              <span className="font-mono text-accent">{formatNaira(revenueKobo + merchRevenueKobo + royaltyLifetimeKobo)}</span>
+            </div>
+          </div>
         </div>
 
         <WithdrawCard

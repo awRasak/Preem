@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { launchPayment } from "@/lib/payment-popup";
 import Image from "next/image";
@@ -63,6 +63,22 @@ export function BuyButton({
   usdRate?: number | null;
 }) {
   const [step, setStep] = useState<Step>("closed");
+  const [authed, setAuthed] = useState<boolean | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    createClient()
+      .auth.getUser()
+      .then(({ data }) => {
+        if (cancelled) return;
+        setAuthed(Boolean(data.user));
+      })
+      .catch(() => {
+        if (!cancelled) setAuthed(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [amountNaira, setAmountNaira] = useState(
     String(Math.max(minPriceKobo, MIN_CHECKOUT_KOBO) / 100),
   );
@@ -317,12 +333,17 @@ export function BuyButton({
       <Button
         variant="primary"
         onClick={() => {
+          if (authed === false) {
+            const next = encodeURIComponent(window.location.pathname + window.location.search);
+            window.location.href = `/fans/login?next=${next}`;
+            return;
+          }
           payingRef.current = false;
           setStep("form");
           prefillBuyerDetails();
         }}
       >
-        {label}
+        {authed === false ? "Sign up to buy" : label}
       </Button>
 
       {step !== "closed" && (

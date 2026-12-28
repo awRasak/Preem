@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PauseIcon, PlayIcon } from "@/components/Icons";
 import { Spinner } from "@/components/Loader";
 
@@ -14,18 +14,24 @@ export function TrackPlayButton({
   trackId: string;
   title: string;
 }) {
-  const [open, setOpen] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [playing, setPlaying] = useState(false);
 
   async function toggle() {
-    if (open) {
-      setOpen(false);
+    const audio = audioRef.current;
+    if (audio && url) {
+      if (playing) {
+        audio.pause();
+      } else {
+        audio.play().catch(() => setPlaying(false));
+      }
       return;
     }
-    setOpen(true);
-    if (url) return;
+
+    // First click: fetch the URL, then play.
     setLoading(true);
     setFailed(false);
     try {
@@ -41,37 +47,50 @@ export function TrackPlayButton({
     }
   }
 
+  // Auto-play once the URL is loaded.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !url) return;
+    audio.play().catch(() => setPlaying(false));
+  }, [url]);
+
   return (
     <span className="inline-block">
       <button
         type="button"
         onClick={toggle}
-        aria-label={open ? `Hide player for ${title}` : `Play ${title}`}
+        aria-label={playing ? `Pause ${title}` : `Play ${title}`}
         title={failed ? "Couldn't load audio — tap to retry" : undefined}
         className={`inline-flex h-7 w-7 items-center justify-center rounded-full border transition-colors ${
           failed
             ? "border-[#ff4d6d] text-[#ff4d6d]"
-            : open
+            : playing
               ? "border-accent bg-accent/10 text-accent"
               : "border-line-strong text-muted hover:text-paper"
         }`}
       >
         {loading ? (
           <Spinner size="xs" />
-        ) : open ? (
+        ) : playing ? (
           <PauseIcon className="h-3 w-3" />
         ) : (
           <PlayIcon className="h-3 w-3" />
         )}
       </button>
-      {open && (
-        <span className="mt-1 block min-w-52">
-          {failed && !loading ? (
-            <span className="text-[11px] text-[#ff4d6d]">Couldn&apos;t load audio.</span>
-          ) : url ? (
-            <audio controls preload="none" src={url} className="w-full" />
-          ) : null}
-        </span>
+      {url && (
+        <audio
+          ref={audioRef}
+          src={url}
+          preload="none"
+          className="hidden"
+          onPlaying={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => setPlaying(false)}
+          onError={() => {
+            setPlaying(false);
+            setFailed(true);
+          }}
+        />
       )}
     </span>
   );

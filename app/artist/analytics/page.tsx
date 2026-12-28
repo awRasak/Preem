@@ -78,6 +78,7 @@ export default async function ArtistAnalyticsPage({
     { data: successMerch },
     { data: payouts },
     { data: drops },
+    { data: royaltyEarnings },
   ] = await Promise.all([
     supabase.from("artists").select("*").eq("id", user.id).single(),
     supabase
@@ -101,6 +102,10 @@ export default async function ArtistAnalyticsPage({
       .select("id, title, created_at")
       .eq("artist_id", user.id)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("royalty_earnings")
+      .select("amount_kobo, paid_out, created_at, period")
+      .eq("artist_id", user.id),
   ]);
 
   if (!artist) redirect("/artist/login");
@@ -133,9 +138,11 @@ export default async function ArtistAnalyticsPage({
   const merch = allMerch.filter((m) => inRange(m.purchased_at, m.created_at));
 
   const totalSales = purchases.length + merch.length;
+  const royaltyKobo = (royaltyEarnings ?? []).reduce((sum, r) => sum + (r.amount_kobo ?? 0), 0);
   const revenueKobo =
     purchases.reduce((sum, p) => sum + netOf(p.amount_kobo), 0) +
-    merch.reduce((sum, m) => sum + merchNetOf(m.amount_kobo), 0);
+    merch.reduce((sum, m) => sum + merchNetOf(m.amount_kobo), 0) +
+    royaltyKobo;
   const buyers = new Set([
     ...purchases.map((p) => p.fan_phone),
     ...merch.map((m) => m.fan_phone),
@@ -154,6 +161,10 @@ export default async function ArtistAnalyticsPage({
     for (const m of merch) {
       const key = dayKey(m.purchased_at ?? m.created_at);
       revenueByDay.set(key, (revenueByDay.get(key) ?? 0) + merchNetOf(m.amount_kobo));
+    }
+    for (const r of royaltyEarnings ?? []) {
+      const key = dayKey(r.created_at);
+      revenueByDay.set(key, (revenueByDay.get(key) ?? 0) + (r.amount_kobo ?? 0));
     }
     bars = [];
     for (let i = rangeDef.days - 1; i >= 0; i--) {
@@ -174,6 +185,10 @@ export default async function ArtistAnalyticsPage({
     for (const m of merch) {
       const key = weekKey(m.purchased_at ?? m.created_at);
       revenueByWeek.set(key, (revenueByWeek.get(key) ?? 0) + merchNetOf(m.amount_kobo));
+    }
+    for (const r of royaltyEarnings ?? []) {
+      const key = weekKey(r.created_at);
+      revenueByWeek.set(key, (revenueByWeek.get(key) ?? 0) + (r.amount_kobo ?? 0));
     }
     const weeks = [...revenueByWeek.keys()].sort();
     bars = weeks.slice(-52).map((key) => ({
@@ -198,6 +213,11 @@ export default async function ArtistAnalyticsPage({
     const age = now - new Date(m.purchased_at ?? m.created_at).getTime();
     if (age <= 7 * DAY_MS) thisWeekKobo += merchNetOf(m.amount_kobo);
     else if (age <= 14 * DAY_MS) lastWeekKobo += merchNetOf(m.amount_kobo);
+  }
+  for (const r of royaltyEarnings ?? []) {
+    const age = now - new Date(r.created_at).getTime();
+    if (age <= 7 * DAY_MS) thisWeekKobo += r.amount_kobo ?? 0;
+    else if (age <= 14 * DAY_MS) lastWeekKobo += r.amount_kobo ?? 0;
   }
 
   // Per-drop breakdown, range-scoped.
@@ -271,6 +291,31 @@ export default async function ArtistAnalyticsPage({
           <StatBox icon={<Wallet className="h-4 w-4" />} value={formatNaira(revenueKobo)} label={`Revenue (${((10000 - settings.dropCommissionBps) / 100).toFixed(0)}%)`} />
           <StatBox icon={<Users className="h-4 w-4" />} value={String(buyers)} label="Buyers" />
           <StatBox icon={<PiggyBank className="h-4 w-4" />} value={formatNaira(avgPerBuyer)} label="Avg. per buyer" />
+        </div>
+
+        {/* Revenue breakdown */}
+        <div className="mb-8 rounded-xl border border-line bg-surface p-4">
+          <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-muted">Revenue breakdown</h3>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted">Drop sales</span>
+              <span className="font-mono font-bold">
+                {formatNaira(purchases.reduce((sum, p) => sum + netOf(p.amount_kobo), 0))}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted">Merch</span>
+              <span className="font-mono font-bold">{formatNaira(merchRevenueKobo)}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted">Streaming royalties</span>
+              <span className="font-mono font-bold">{formatNaira(royaltyKobo)}</span>
+            </div>
+            <div className="border-t border-line pt-2 flex items-center justify-between text-sm font-bold">
+              <span>Total</span>
+              <span className="font-mono text-accent">{formatNaira(revenueKobo)}</span>
+            </div>
+          </div>
         </div>
 
         <div className="mb-8">

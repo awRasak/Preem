@@ -194,6 +194,7 @@ export default async function MarketplacePage() {
     <>
       <Nav searchable>
         <NavLink href="/explore">Explore</NavLink>
+        {!sessionUser && <NavLink href="/fans/signup">Sign up</NavLink>}
         {!sessionUser && <NavLink href="/artist/signup">For artists</NavLink>}
         <Button href={accountHref} variant="outline">
           {accountLabel}
