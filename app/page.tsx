@@ -391,7 +391,9 @@ export default async function MarketplacePage() {
                   alt=""
                   width={1191}
                   height={709}
+                  sizes="(max-width: 640px) 286px, 380px"
                   className="h-auto w-full"
+                  loading="lazy"
                 />
               </div>
             </div>
@@ -415,7 +417,9 @@ export default async function MarketplacePage() {
                   alt=""
                   width={1135}
                   height={552}
+                  sizes="(max-width: 640px) 286px, 380px"
                   className="h-auto w-full"
+                  loading="lazy"
                 />
               </div>
             </div>

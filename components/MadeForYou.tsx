@@ -36,7 +36,7 @@ export function MadeForYou() {
       <h2 className="mb-4 text-lg font-bold">Made for you</h2>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
         {recs.map((r) => (
-          <Link key={r.id} href={r.href} className="group block">
+          <Link key={r.id} href={r.href} prefetch={false} className="group block">
             <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-2">
               <Image
                 src={r.artworkUrl || artworkFallback(r.id)}

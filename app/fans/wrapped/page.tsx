@@ -136,6 +136,7 @@ export default async function WrappedPage() {
                       fill
                       className="object-cover"
                       sizes="40px"
+                      loading="lazy"
                     />
                   </div>
                   <div className="min-w-0 flex-1">

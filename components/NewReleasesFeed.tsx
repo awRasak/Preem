@@ -97,7 +97,7 @@ export async function NewReleasesFeed({
             ? dropPath(artistName, drop.title)
             : `/drop/${drop.id}`;
           return (
-            <Link key={drop.id} href={href} className="group block">
+            <Link key={drop.id} href={href} prefetch={false} className="group block">
               <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-2">
                 <Image
                   src={drop.artwork_path || artworkFallback(drop.id)}

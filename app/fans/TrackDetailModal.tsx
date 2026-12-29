@@ -187,7 +187,7 @@ export function TrackDetailModal({
       >
         <div className="mb-4 flex items-start justify-between gap-2">
           <div className="relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-surface-2">
-            <Image src={artworkUrl || artworkFallback(trackId)} alt={title} fill className="object-cover" />
+            <Image src={artworkUrl || artworkFallback(trackId)} alt={title} fill className="object-cover" loading="lazy" />
           </div>
           <button
             onClick={onClose}

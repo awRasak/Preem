@@ -141,6 +141,7 @@ export default async function FanSearchPage({
                         ? dropPath(artist.stage_name, d.title)
                         : `/drop/${d.id}`
                     }
+                    prefetch={false}
                     className="flex items-center gap-3 p-3 transition-colors hover:bg-surface-2/50"
                   >
                     <span className="relative h-11 w-11 flex-shrink-0 overflow-hidden rounded-lg bg-surface-2">

@@ -72,6 +72,7 @@ export default async function BrowsePage({
                   <Link
                     key={g.value}
                     href={`/fans/browse?genre=${g.value}`}
+                    prefetch={false}
                     className="group relative overflow-hidden rounded-xl border border-line bg-surface-2 p-4 transition-colors hover:border-line-strong"
                   >
                     <div className="text-sm font-bold">{g.label}</div>
@@ -100,7 +101,7 @@ export default async function BrowsePage({
                     ? dropPath(artistName, drop.title)
                     : `/drop/${drop.id}`;
                   return (
-                    <Link key={drop.id} href={href} className="group block">
+                    <Link key={drop.id} href={href} prefetch={false} className="group block">
                       <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-2">
                         <Image
                           src={drop.artwork_path || artworkFallback(drop.id)}

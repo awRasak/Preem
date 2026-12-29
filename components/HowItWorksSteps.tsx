@@ -1,24 +1,20 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 const STEPS = [
   {
     step: "1",
-    icon: "/numbers/1.png",
     title: "Upload your track",
     body: "Audio, artwork, and a minimum price. Fans can pay that or more — you're never capped at a fixed number.",
   },
   {
     step: "2",
-    icon: "/numbers/2.png",
     title: "Choose Live or Exclusive",
     body: "Live drops eventually reach other platforms too — pick the date, and Preem reminds you when it's time to distribute elsewhere. Exclusive drops never go anywhere else. Ever.",
   },
   {
     step: "3",
-    icon: "/numbers/3.png",
     title: "Share the link, get paid weekly",
     body: "Send it to your community — WhatsApp, Instagram, wherever they already are. You keep 80% of every sale, paid out weekly, straight to your account.",
   },
@@ -59,14 +55,8 @@ export function HowItWorksSteps() {
               transform: revealed ? "translateY(0)" : "translateY(16px)",
             }}
           >
-            <div className="relative h-20 w-20 transition-transform duration-200 ease-out motion-safe:[@media(hover:hover)]:group-hover:scale-110">
-              <Image
-                src={s.icon}
-                alt={`Step ${s.step}`}
-                fill
-                className="object-contain"
-                sizes="80px"
-              />
+            <div className="flex h-20 w-20 items-center justify-center transition-transform duration-200 ease-out motion-safe:[@media(hover:hover)]:group-hover:scale-110">
+              <span className="font-mono text-5xl font-bold text-accent/30">{s.step}</span>
             </div>
             <div>
               <h3 className="mb-1.5 text-sm font-bold">{s.title}</h3>

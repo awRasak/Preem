@@ -71,7 +71,7 @@ export function PlayerRow({
         className="flex cursor-pointer items-center gap-3.5 border-b border-line py-3 last:border-none"
       >
         <div className="relative h-11 w-11 flex-shrink-0 overflow-hidden rounded-[10px] bg-surface-2">
-          <Image src={artworkUrl || artworkFallback(trackId)} alt={title} fill className="object-cover" />
+          <Image src={artworkUrl || artworkFallback(trackId)} alt={title} fill className="object-cover" loading="lazy" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium">{title}</div>
